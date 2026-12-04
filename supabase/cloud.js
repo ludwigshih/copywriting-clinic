@@ -9,7 +9,7 @@
 (function () {
   const CFG = {
     url: "https://zuhazupijaqueiqgjhij.supabase.co",
-    anonKey: "" /* ← 貼上 Supabase 專案的 anon public key */
+    anonKey: "sb_publishable_IyqG2dx7D6yPRIqD21VOPw_IOhuCQTL" /* 公開的 publishable key（可放在網頁裡） */
   };
   const E = typeof HospitalEngine !== "undefined" ? HospitalEngine : null;
   if (!E || !CFG.anonKey) return;                       // 未設定金鑰：完全不啟用，維持純離線版
@@ -22,7 +22,7 @@
   const load = () => { try { const r = JSON.parse(localStorage.getItem(KEY) || "null"); if (r && typeof r === "object") M = Object.assign(M, r); } catch (e) {} };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch (e) {} };
   const now = () => Math.floor(Date.now() / 1000);
-  const hdr = tok => ({ "apikey": CFG.anonKey, "Authorization": "Bearer " + (tok || CFG.anonKey), "Content-Type": "application/json" });
+  const hdr = tok => Object.assign({ "apikey": CFG.anonKey, "Content-Type": "application/json" }, tok ? { "Authorization": "Bearer " + tok } : {});   // 新式 publishable key 不是 JWT，未登入時不送 Authorization
 
   async function newAnon() {
     const r = await fetch(CFG.url + "/auth/v1/signup", { method: "POST", headers: hdr(), body: JSON.stringify({ data: {} }) });

@@ -14,4 +14,4 @@ jobs:
           URL=$(grep -o 'url: "https://[a-z0-9]*\.supabase\.co"' index.html | head -1 | sed 's/url: "\(.*\)"/\1/')
           KEY=$(grep -o 'anonKey: "[^"]\+"' index.html | head -1 | sed 's/anonKey: "\(.*\)"/\1/')
           test -n "$URL" && test -n "$KEY" || { echo "Supabase URL/anon key not found in index.html"; exit 1; }
-          curl -fsS -X POST "$URL/rest/v1/rpc/ping" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{}'
+          curl -fsS -X POST "$URL/rest/v1/rpc/ping" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'
