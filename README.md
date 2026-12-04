@@ -5,3 +5,9 @@
 - 直接開啟 `index.html` 即可遊玩，不需安裝。
 - 樣式已內嵌，離線也能正常顯示。
 - 支援桌機與手機（拖曳或點選操作）。
+
+## 雲端學習紀錄（Supabase，選用）
+
+- 設定步驟見 `supabase/setup.sql`（貼到 Supabase SQL Editor 執行）。
+- 在 `index.html` 內搜尋 `anonKey: ""`，貼上專案的 anon public key 即啟用；留空則維持純離線版。
+- `supabase/cloud.js` 是內嵌腳本的原始碼；`.github/workflows/supabase-keepalive.yml` 每 3 天呼叫一次 `ping()` 避免免費專案被暫停。

@@ -874,6 +874,46 @@
     .s2-asm-body .bg-slate-950\/95 { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
     .equip-hot { animation: cleanHotBlink 1.8s infinite ease-in-out; }
     @keyframes cleanHotBlink { 50% { border-color: color-mix(in srgb, var(--s2a, #2563EB) 28%, #FFFFFF); } }
+
+    /* ==================== v24：第一關改成「醫院樓層平面圖」 ==================== */
+    .fm-wrap { background: rgba(255,255,255,.92); border: 1px solid #E2E8F0; border-radius: 22px; padding: 10px 10px 8px; }
+    .fm-svg { display: block; width: 100%; max-width: 460px; height: auto; margin: 0 auto; user-select: none; -webkit-user-select: none; }
+    .fm-room { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+    .fm-room .fm-box { fill: #FFFFFF; stroke: #8795A8; stroke-width: 1.6; transition: fill .2s, stroke .2s; }
+    .fm-room:hover .fm-box { stroke: #94A3B8; }
+    .fm-room.sel .fm-box { fill: #EFF6FF; stroke: #2563EB; stroke-width: 2; }
+    .fm-room:focus-visible .fm-box { stroke: #2563EB; stroke-width: 2.5; stroke-dasharray: 4 3; }
+    .fm-room text { font-family: inherit; }
+    .fm-num { font-size: 11px; font-weight: 800; fill: #475569; }
+    .fm-name { font-size: 11px; font-weight: 700; fill: #334155; }
+    .fm-sub { font-size: 9px; fill: #94A3B8; }
+    .fm-now { fill: #2563EB; animation: fmPulse 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes fmPulse { 50% { opacity: .25; } }
+    .fm-label { font-size: 10px; font-weight: 700; fill: #64748B; }
+    .fm-legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 6px 0; font-size: 11px; color: #64748B; font-weight: 700; }
+    .fm-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .fm-nav button { padding: 8px 14px; border-radius: 12px; border: 1px solid #CBD5E1; background: #fff; color: #334155; font-size: 12px; font-weight: 800; }
+    .fm-nav button:hover:not(:disabled) { border-color: #2563EB; }
+    .fm-nav button:disabled { opacity: .4; cursor: not-allowed; }
+    .fm-nav button.primary { background: #2563EB; border-color: #2563EB; color: #fff; }
+    .fm-bob { animation: fmBob 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes fmBob { 50% { transform: translateY(-1.2px); } }
+    @media (prefers-reduced-motion: reduce) { .fm-mv, .fm-now, .fm-bob { display: none; animation: none; } .fm-now { display: inline; } }
+
+    /* ==================== v25：題目視窗浮在平面圖上 ==================== */
+    .fm-overlay { position: fixed; inset: 0; z-index: 45; background: rgba(15,23,42,.38); backdrop-filter: blur(1.5px); display: flex; align-items: center; justify-content: center; padding: 12px; animation: fmFade .18s ease-out; }
+    @keyframes fmFade { from { opacity: 0; } }
+    .fm-sheet { position: relative; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; background: #F8FAFC; border-radius: 22px; padding: 46px 12px 12px; box-shadow: 0 12px 40px rgba(15,23,42,.25); display: flex; flex-direction: column; gap: 12px; animation: fmPop .2s ease-out; overscroll-behavior: contain; }
+    @keyframes fmPop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+    .fm-close { position: absolute; top: 8px; right: 8px; z-index: 5; width: 32px; height: 32px; border-radius: 999px; background: #fff; border: 1px solid #CBD5E1; color: #475569; font-weight: 800; }
+    .fm-sheet .chart-card { margin-top: 0; }
+    .fm-cd { background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; padding: 8px 10px; }
+    .fm-cd-bar { height: 4px; border-radius: 4px; background: #E2E8F0; overflow: hidden; }
+    .fm-cd-bar i { display: block; height: 100%; width: 100%; background: #2563EB; transform-origin: left; animation: fmShrink 10s linear forwards; }
+    @keyframes fmShrink { to { transform: scaleX(0); } }
+    .fm-cd-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 11px; font-weight: 700; color: #64748B; }
+    .fm-cd-row button { font-size: 11px; font-weight: 800; color: #2563EB; text-decoration: underline; }
+    @media (prefers-reduced-motion: reduce) { .fm-overlay, .fm-sheet, .fm-cd-bar i { animation: none; } }
   </style>
 </head>
 <body id="appBody" class="min-h-screen flex flex-col font-sans antialiased selection:bg-blue-100 selection:text-blue-900 transition-colors duration-300">
@@ -5861,6 +5901,8 @@
       },
 
       enterFloor(floorNum) {
+        if (this._room) delete this._room[floorNum];
+        if (this._roomOpen) { this._roomOpen[floorNum] = false; this._cdStop && this._cdStop(); }
         this.state.activeFloor = floorNum;
         this.state.currentTab = "floor";
         this._selectedChip = null;
@@ -6214,6 +6256,267 @@
       },
 
       // ==================== 視圖 2：專科診間闖關視圖（1F–10F） ====================
+      // v25：選擇診室＝打開浮在平面圖上的題目視窗（只改畫面，不寫入存檔）
+      _room: {}, _roomOpen: {}, _openUnsolved: {},
+      selectRoom(floorNum, idx) {
+        const fd = HOSPITAL_CURRICULUM_DB.floors.find(f => f.floor === floorNum);
+        const q = fd && fd.concepts[idx];
+        if (!q) return;
+        this._cdStop();
+        this._room[floorNum] = idx;
+        this._roomOpen[floorNum] = true;
+        this._openUnsolved[floorNum] = !this.state.conceptProgress[q.id]?.solved;
+        this.sfx && this.sfx("click");
+        this.renderCurrentView();
+        const sh = document.getElementById("roomSheet");
+        if (sh) sh.scrollTop = 0;
+      },
+      closeRoom(floorNum) {
+        this._cdStop();
+        this._roomOpen[floorNum] = false;
+        this.renderCurrentView();
+      },
+      // 答對後 10 秒倒數，自動關閉視窗（可取消）
+      _cd: null,
+      _cdStop() { if (this._cd && this._cd.t) clearInterval(this._cd.t); this._cd = null; },
+      _cdSync() {
+        const el = document.getElementById("roomCountdown");
+        if (!el) { if (this._cd && !document.getElementById("roomSheet")) this._cdStop(); return; }
+        const key = el.dataset.q;
+        if (this._cd && this._cd.key === key) return;
+        this._cdStop();
+        const fl = +el.dataset.f;
+        this._cd = { key, left: 10, t: setInterval(() => {
+          if (!this._cd) return;
+          this._cd.left--;
+          const n = document.getElementById("roomCountdownNum");
+          if (n) n.textContent = this._cd.left;
+          if (this._cd.left <= 0) this.closeRoom(fl);
+        }, 1000) };
+      },
+      cancelCountdown() {
+        this._cdStop();
+        this._openUnsolved = Object.assign({}, this._openUnsolved, { [this.state.activeFloor]: false });
+        this.renderCurrentView();
+      },
+
+      // v25：每層樓有自己的格局（大小不一的 10 間診室＋走道）。
+      // 格式：'C' 橫走道；[高度權重, 項目…]；項目 = 寬度權重 | 'c' 直走道 | [寬度權重, 高度比例]
+      // v25：各層走道形狀（12 欄 × 14 列的格子，#=走道）。L、5 字、T、U、口、十、H、2 字、三叉、日
+      _mask(floorNum) {
+        const R = 14, C = 12, g = Array.from({ length: R }, () => Array(C).fill("."));
+        const hl = (r, c0, c1) => { for (let c = c0; c <= c1; c++) g[r][c] = "#"; };
+        const vl = (c, r0, r1) => { for (let r = r0; r <= r1; r++) g[r][c] = "#"; };
+        switch (floorNum) {
+          case 1: vl(5, 0, 10); hl(10, 5, 11); break;                                   // L
+          case 2: hl(1, 2, 10); vl(2, 1, 6); hl(6, 2, 10); vl(10, 6, 11); hl(11, 2, 10); break;   // 5 字
+          case 3: hl(2, 0, 11); vl(5, 2, 13); break;                                    // T
+          case 4: vl(1, 1, 12); vl(10, 1, 12); hl(12, 1, 10); break;                    // U
+          case 5: hl(1, 1, 10); hl(12, 1, 10); vl(1, 1, 12); vl(10, 1, 12); break;      // 口
+          case 6: hl(7, 0, 11); vl(5, 0, 13); break;                                    // 十
+          case 7: vl(2, 0, 13); vl(9, 0, 13); hl(7, 2, 9); break;                       // H
+          case 8: hl(1, 1, 10); vl(10, 1, 6); hl(6, 1, 10); vl(1, 6, 11); hl(11, 1, 10); break;   // 2 字
+          case 9: vl(1, 1, 12); hl(1, 1, 10); hl(6, 1, 10); hl(12, 1, 10); break;       // 三叉
+          default: hl(1, 1, 10); hl(12, 1, 10); vl(1, 1, 12); vl(10, 1, 12); hl(6, 1, 10); // 日
+        }
+        return g;
+      },
+      // 用固定亂數把空格切成大小不一的長方形，挑 10 間當診室，其餘當設施或空地
+      _grid(floorNum) {
+        this._gc = this._gc || {};
+        if (this._gc[floorNum]) return this._gc[floorNum];
+        const R = 14, C = 12, X0 = 12, Y0 = 12, CS = 28;
+        const mask = this._mask(floorNum);
+        const isCor = (r, c) => r >= 0 && r < R && c >= 0 && c < C && mask[r][c] === "#";
+        let best = null;
+        for (let att = 0; att < 400 && !best; att++) {
+          let seed = floorNum * 7919 + att * 104729;
+          const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+          const taken = Array.from({ length: R }, () => Array(C).fill(false));
+          const free = (r, c) => r >= 0 && r < R && c >= 0 && c < C && mask[r][c] !== "#" && !taken[r][c];
+          const rects = [];
+          for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+            if (!free(r, c)) continue;
+            let w = 2 + Math.floor(rnd() * 4), h = 2 + Math.floor(rnd() * 3);
+            const ok = () => { for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) if (!free(r + i, c + j)) return false; return true; };
+            while (!ok()) { if (w >= h && w > 1) w--; else if (h > 1) h--; else break; }
+            for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) taken[r + i][c + j] = true;
+            rects.push({ r, c, w, h, area: w * h });
+          }
+          rects.forEach(q => {
+            q.edges = [];
+            for (let i = 0; i < q.h; i++) for (let j = 0; j < q.w; j++) {
+              const rr = q.r + i, cc = q.c + j;
+              if (j === 0 && isCor(rr, cc - 1)) q.edges.push({ rr, cc, d: "w" });
+              if (j === q.w - 1 && isCor(rr, cc + 1)) q.edges.push({ rr, cc, d: "e" });
+              if (i === 0 && isCor(rr - 1, cc)) q.edges.push({ rr, cc, d: "n" });
+              if (i === q.h - 1 && isCor(rr + 1, cc)) q.edges.push({ rr, cc, d: "s" });
+            }
+            q.adj = q.edges.length > 0;
+          });
+          const cands = rects.filter(q => q.adj && q.area >= 4);
+          if (cands.length < 10) continue;
+          const sh = cands.slice().sort(() => rnd() - 0.5);
+          const rooms = sh.slice(0, 10), extra = sh.slice(10);
+          const small = rects.filter(q => q.adj && q.area < 4).concat(extra.filter(q => q.area <= 6));
+          // 設施：每個格子一個圖示，至少 6 格
+          const facs = []; let cells = 0;
+          small.sort(() => rnd() - 0.5).forEach(q => { if (cells < 8) { facs.push(q); cells += q.area; } });
+          if (cells < 6) continue;
+          best = { rooms, facs, rects };
+        }
+        if (!best) best = { rooms: [], facs: [], rects: [] };
+        // 診室依畫面位置編號（由上而下、由左而右）
+        const rooms = best.rooms.sort((p, q) => (p.r - q.r) || (p.c - q.c)).map(q => {
+          const e = q.edges[Math.floor(q.edges.length / 2)];
+          return { x: X0 + q.c * CS, y: Y0 + q.r * CS, w: q.w * CS, h: q.h * CS, e };
+        });
+        const facs = best.facs.map(q => ({ x: X0 + q.c * CS, y: Y0 + q.r * CS, w: q.w * CS, h: q.h * CS, n: q.area, r: q.r, c: q.c, cw: q.w }));
+        // 走道格與電梯（取死胡同；沒有就取左上第一格）
+        const cor = [];
+        for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (isCor(r, c)) cor.push({ r, c });
+        const nb = (r, c) => [[0, 1], [1, 0], [0, -1], [-1, 0]].filter(([dr, dc]) => isCor(r + dr, c + dc));
+        const dead = cor.filter(q => nb(q.r, q.c).length === 1);
+        const elev = dead[0] || cor[0];
+        // 走道上的步行路線（BFS 最短路徑，來回走）
+        const key = (r, c) => r * 100 + c;
+        const bfs = (s0) => { const d = new Map([[key(s0.r, s0.c), null]]), q = [s0], dist = new Map([[key(s0.r, s0.c), 0]]);
+          while (q.length) { const u = q.shift(); nb(u.r, u.c).forEach(([dr, dc]) => { const k = key(u.r + dr, u.c + dc); if (!dist.has(k)) { dist.set(k, dist.get(key(u.r, u.c)) + 1); d.set(k, u); q.push({ r: u.r + dr, c: u.c + dc }); } }); }
+          return { d, dist }; };
+        const paths = [];
+        const seeds = dead.length ? dead.concat(cor.filter((_, i) => i % 9 === 0)) : cor.filter((_, i) => i % 7 === 0);
+        for (let i = 0; i < seeds.length && paths.length < 6; i++) {
+          const sd = seeds[(i * 2 + floorNum) % seeds.length];
+          const { d, dist } = bfs(sd);
+          let far = sd, fd = -1;
+          cor.forEach(q => { const dd = dist.get(key(q.r, q.c)); if (dd > fd && (dd <= 14 + i * 3)) { fd = dd; far = q; } });
+          if (fd < 4) continue;
+          const pts = []; let u = far;
+          while (u) { pts.push([X0 + u.c * CS + CS / 2, Y0 + u.r * CS + CS / 2]); u = d.get(key(u.r, u.c)); }
+          const simp = pts.filter((p, k) => k === 0 || k === pts.length - 1 || !((pts[k - 1][0] === p[0] && p[0] === pts[k + 1][0]) || (pts[k - 1][1] === p[1] && p[1] === pts[k + 1][1])));
+          paths.push({ pts: simp, len: fd * CS });
+        }
+        return (this._gc[floorNum] = { rooms, facs, cor, elev, paths, mask, nb, isCor, X0, Y0, CS });
+      },
+
+      // v25：樓層平面圖（俯視）。每層走道形狀不同，有轉角與接點；小人沿走道走動。
+      renderFloorMap(floorData, selIdx, callIdx) {
+        const floorNum = floorData.floor;
+        const acc = ({ 1: "#3B82F6", 2: "#14B8A6", 3: "#84CC16", 4: "#EAB308", 5: "#F97316", 6: "#EF4444", 7: "#EC4899", 8: "#A855F7", 9: "#6366F1", 10: "#78716C" })[floorNum] || "#2563EB";   // 地板色相：十層平均拉開
+        const floorC = `color-mix(in srgb, ${acc} 20%, #F1EEE8)`;      // 地磚：該層主色的淡色調
+        const groutC = `color-mix(in srgb, ${acc} 32%, #DCD7CC)`;      // 磚縫：同色系稍深
+        const corrC = `color-mix(in srgb, ${acc} 9%, #FFFFFF)`;        // 走道：更淺，與地板分開
+        const tm = Date.now() / 1000;
+        const mv = (path, dur, inner) => `<g class="fm-mv"><g transform="scale(1.7)">${inner}</g><animateMotion path="${path}" dur="${dur}s" begin="-${(tm % dur).toFixed(2)}s" repeatCount="indefinite" calcMode="linear"/></g>`;
+        const person = (c, hc, st) => `<ellipse cx="0" cy="0.8" rx="4.6" ry="3" fill="${c}" ${st || ""}/><circle cx="0" cy="-0.4" r="2.6" fill="${hc || "#F1D5B8"}"/>`;
+        const nurse = person("#FFFFFF", "#F1D5B8", 'stroke="#94A3B8" stroke-width=".7"');
+        const doctor = person("#CBD5E1", "#E8C9A8", 'stroke="#64748B" stroke-width=".7"');
+        const patient = person("#93C5FD", "#F1D5B8");
+        const cart = `<rect x="-5" y="4.5" width="10" height="7" rx="1.2" fill="#F8FAFC" stroke="#94A3B8" stroke-width=".8"/><circle cx="-3.5" cy="12.4" r="1" fill="#64748B"/><circle cx="3.5" cy="12.4" r="1" fill="#64748B"/><path d="M-3 7.5h6" stroke="#2563EB" stroke-width="1"/>`;
+        const clip = `<rect x="3.5" y="-1" width="3" height="4.5" rx=".6" fill="#FFFFFF" stroke="#64748B" stroke-width=".6"/>`;
+        const chair = `<circle cx="0" cy="6.5" r="3.6" fill="none" stroke="#64748B" stroke-width=".9"/><rect x="-4.5" y="3.8" width="9" height="1.6" rx=".8" fill="#CBD5E1"/>`;
+        const drip = `<path d="M6 -4 v10" stroke="#94A3B8" stroke-width=".9"/><circle cx="6" cy="-4.8" r="1.1" fill="#CBD5E1"/>`;
+        const kinds = [nurse + cart, doctor + clip, patient + drip, patient.replace("#93C5FD", "#CBD5E1") + chair, nurse + clip, patient];
+
+        const G = this._grid(floorNum), CS = G.CS;
+        const W = 360, H = 416;
+        const open = !!this._roomOpen[floorNum];
+        const cx0 = c => G.X0 + c * CS, cy0 = r => G.Y0 + r * CS;
+
+        // 地板（磚紋）與走道
+        let svg = `<defs>
+          <pattern id="fmTile" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="${floorC}"/><path d="M0 .5H14M.5 0V14" stroke="${groutC}" stroke-width="1" fill="none"/></pattern>
+          <pattern id="fmTileL" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M0 .5H14M.5 0V14" stroke="${groutC}" stroke-opacity=".35" stroke-width="1" fill="none"/></pattern>
+          <pattern id="fmHaz" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="6" fill="#EAB308" opacity=".55"/><rect x="3" width="3" height="6" fill="#64748B" opacity=".35"/></pattern>
+        </defs>
+        <rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="14" fill="url(#fmTile)" stroke="#94A3B8" stroke-width="2"/>`;
+        let corSvg = "", lineSvg = "";
+        G.cor.forEach(q => {
+          const x = cx0(q.c), y = cy0(q.r), mx = x + CS / 2, my = y + CS / 2;
+          corSvg += `<rect x="${x - .3}" y="${y - .3}" width="${CS + .6}" height="${CS + .6}" fill="${corrC}"/><rect x="${x}" y="${y}" width="${CS}" height="${CS}" fill="url(#fmTileL)"/>`;
+          const ns = G.nb(q.r, q.c);
+          ns.forEach(([dr, dc]) => { lineSvg += `<path d="M${mx} ${my} L${mx + dc * CS / 2} ${my + dr * CS / 2}" stroke="#60A5FA" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>`; });
+          if (ns.length === 2 && ns[0][0] === ns[1][0] * -1 && ns[0][1] === ns[1][1] * -1 && (q.r + q.c) % 2 === 0) {
+            const hz = ns[0][0] === 0;
+            lineSvg += `<path d="M-2 -2.4 L1.2 0 L-2 2.4" transform="translate(${mx},${my}) rotate(${hz ? 0 : 90})" fill="none" stroke="#3B82F6" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>`;
+          }
+        });
+        svg += corSvg + lineSvg;
+
+        // 空地不畫；設施：每格一個圖示（廁所、樓梯、休息室、茶水間、垃圾收集處必有）
+        const req = ["🚻", "🪜", "🛋️", "🍵", "🗑️"], extra = ["🧑‍⚕️", "🚰", "♿", "🥤", "🧯", "🪑"];
+        const rot = (arr, n) => arr.map((_, i) => arr[(i + n) % arr.length]);
+        const seq = rot(req, floorNum - 1).concat(rot(extra, floorNum));
+        let fi = 0, facSvg = "";
+        G.facs.forEach(f => {
+          facSvg += `<rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="5" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2"/>`;
+          for (let i = 0; i < f.n && i < 4; i++) {
+            const rr = Math.floor(i / f.cw), cc = i % f.cw;
+            facSvg += `<text x="${f.x + cc * CS + CS / 2}" y="${f.y + rr * CS + CS / 2 + 6}" text-anchor="middle" font-size="17" opacity=".9">${seq[fi++ % seq.length]}</text>`;
+          }
+        });
+
+        // 電梯（走道末端）
+        const ex = cx0(G.elev.c), ey = cy0(G.elev.r);
+        const elevSvg = `<rect x="${ex + 2}" y="${ey + 2}" width="${CS - 4}" height="${CS - 4}" rx="4" fill="#fff" stroke="#94A3B8" stroke-width="1.2"/><text x="${ex + CS / 2}" y="${ey + CS / 2 + 5}" text-anchor="middle" font-size="14">🛗</text>`;
+
+        // 診室
+        const tmeta = {};
+        let roomsSvg = "";
+        G.rooms.forEach((r, i) => {
+          const q = floorData.concepts[i]; if (!q) return;
+          const prog = this.state.conceptProgress[q.id] || {};
+          const solved = !!prog.solved, isSel = open && i === selIdx, isNow = i === callIdx;
+          const icon = this.CONCEPT_ICONS && this.CONCEPT_ICONS[q.id];
+          const warn = !solved && (((prog.wrongOptions || []).length + (prog.misses || 0)) > 0);
+          const label = `第 ${i + 1} 診 ${icon ? icon[1] : ""}${solved ? "，已完成" : isNow ? "，叫號中" : ""}`;
+          const { x, y, w, h, e } = r, cx = x + w / 2, cy = y + h / 2;
+          let door = "";
+          if (e) {
+            const px = cx0(e.cc) + CS / 2, py = cy0(e.rr) + CS / 2;
+            door = e.d === "n" ? `<rect x="${px - 8}" y="${cy0(e.rr) - 3}" width="16" height="6" fill="${corrC}"/>`
+              : e.d === "s" ? `<rect x="${px - 8}" y="${cy0(e.rr) + CS - 3}" width="16" height="6" fill="${corrC}"/>`
+              : e.d === "w" ? `<rect x="${cx0(e.cc) - 3}" y="${py - 8}" width="6" height="16" fill="${corrC}"/>`
+              : `<rect x="${cx0(e.cc) + CS - 3}" y="${py - 8}" width="6" height="16" fill="${corrC}"/>`;
+          }
+          const fs = Math.max(14, Math.min(30, Math.min(w, h) * 0.42));
+          const num = String(i + 1).padStart(2, "0");
+          roomsSvg += `
+            ${door}
+            <g class="fm-room${isSel ? " sel" : ""}" role="button" tabindex="0" aria-label="${label}"
+               onclick="HospitalEngine.selectRoom(${floorNum}, ${i})"
+               onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();HospitalEngine.selectRoom(${floorNum}, ${i});}">
+              <rect class="fm-box" x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/>
+              <text class="fm-num" x="${x + 6}" y="${y + 13}" style="font-size:10px">${num}</text>
+              <text x="${cx}" y="${cy + fs * 0.36 + 3}" text-anchor="middle" font-size="${fs}">${icon ? icon[0] : "🩺"}</text>
+              ${solved ? `<circle cx="${x + w - 11}" cy="${y + h - 11}" r="7" fill="#2563EB"/><path d="M${x + w - 14.5} ${y + h - 11} l2.6 2.6 l4.4 -5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>` : ""}
+              ${isNow ? `<circle class="fm-now" cx="${x + w - 9}" cy="${y + 9}" r="3.4"/>` : ""}
+              ${warn ? `<text x="${x + w - 11}" y="${y + h - 7}" text-anchor="middle" font-size="12" fill="#94A3B8" font-weight="800">!</text>` : ""}
+            </g>`;
+        });
+
+        // 走道上的人
+        let movers = "";
+        G.paths.forEach((pa, k) => {
+          const fwd = pa.pts, back = pa.pts.slice(0, -1).reverse();
+          const d = "M" + fwd.map(p => p.join(",")).join(" L") + " L" + back.map(p => p.join(",")).join(" L");
+          const dur = Math.max(12, Math.round(pa.len * 2 / 9));
+          movers += mv(d, dur, kinds[(k + floorNum) % kinds.length]);
+        });
+
+        const doneN = floorData.concepts.filter(q => this.state.conceptProgress[q.id]?.solved).length;
+        return `
+          <div class="fm-wrap" role="group" aria-label="${floorData.code} 樓層平面圖：點選診室作答">
+            <svg class="fm-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="醫院${floorData.code}樓層俯視平面圖">
+              ${svg}${facSvg}${elevSvg}${roomsSvg}${movers}
+            </svg>
+            <div class="fm-legend">
+              <span>點選房間走進診間 · 已完成 ${doneN} / ${floorData.concepts.length}</span>
+              <span><svg width="10" height="10" viewBox="0 0 10 10" style="display:inline"><circle cx="5" cy="5" r="3.2" fill="#2563EB"/></svg> 叫號中　<span style="color:#2563EB">✔</span> 已完成</span>
+            </div>
+          </div>`;
+      },
+
       renderFloorView(floorData) {
         const floorNum = floorData.floor;
         const rTheme = floorData.roomTheme;
@@ -6409,7 +6712,7 @@
               ` : ""}
             </div>
           `;
-        }).join("");
+        });
 
         // 病患生命徵象監視器：答對讓病患趨穩，答錯（檢驗異常）會讓穩定度小幅下降，但不影響通關
         const patient = CASE_DB.patients[floorNum] || { name: floorData.dept, chief: "" };
@@ -6421,6 +6724,33 @@
           return n + (q.type === "multi" ? (p.misses || 0) : (p.wrongOptions || []).length);
         }, 0);
         const allSolved = solvedN === totalN;
+        const selIdx = Math.min(totalN - 1, Math.max(0, (this._room && this._room[floorNum] != null) ? this._room[floorNum] : (callIdx >= 0 ? callIdx : 0)));
+        const curSolved = !!this.state.conceptProgress[floorData.concepts[selIdx].id]?.solved;
+        const roomOpen = !!this._roomOpen[floorNum];
+        const qSel = floorData.concepts[selIdx];
+        const nextIdx = selIdx < totalN - 1 ? selIdx + 1 : -1;
+        const cdHTML = (curSolved && this._openUnsolved[floorNum]) ? `
+          <div class="fm-cd" role="status">
+            <div class="fm-cd-bar"><i></i></div>
+            <div class="fm-cd-row"><span><b id="roomCountdownNum">10</b> 秒後自動回到空間地圖</span>
+              <button type="button" onclick="HospitalEngine.closeRoom(${floorNum})">立刻回到空間地圖</button></div>
+            <span id="roomCountdown" data-q="${qSel.id}" data-f="${floorNum}" hidden></span>
+          </div>` : "";
+        const roomNavHTML = `
+          <div class="fm-nav">
+            <button type="button" ${selIdx === 0 ? "disabled" : ""} onclick="HospitalEngine.selectRoom(${floorNum}, ${selIdx - 1})">← 上一間</button>
+            <span class="text-xs font-bold text-slate-500">第 ${selIdx + 1} / ${totalN} 診</span>
+            <button type="button" class="${curSolved ? "primary" : ""}" ${nextIdx < 0 ? "disabled" : ""} onclick="HospitalEngine.selectRoom(${floorNum}, ${nextIdx})">${curSolved ? "走向下一間診室 →" : "下一間 →"}</button>
+          </div>`;
+        const sheetHTML = roomOpen ? `
+          <div class="fm-overlay" onclick="if(event.target===this)HospitalEngine.closeRoom(${floorNum})">
+            <div id="roomSheet" class="fm-sheet" role="dialog" aria-modal="true" aria-label="第 ${selIdx + 1} 診">
+              <button type="button" class="fm-close" aria-label="關閉題目視窗" onclick="HospitalEngine.closeRoom(${floorNum})">✕</button>
+              <div class="space-y-4">${conceptsHTML[selIdx]}</div>
+              ${cdHTML}
+              ${roomNavHTML}
+            </div>
+          </div>` : "";
         const stab = allSolved ? 100 : Math.max(5, Math.min(95, Math.round(15 + (solvedN / totalN) * 85 - alertN * 3)));
         const vit = allSolved ? { label: "穩定", bar: "#10B981", ecg: "#34D399", dur: 3.2 }
           : stab >= 60 ? { label: "趨穩中", bar: "#38BDF8", ecg: "#38BDF8", dur: 2.4 }
@@ -6549,9 +6879,8 @@
               </div>
               ${monitorHTML}
               ${callBoard}
-              <div class="space-y-4">
-                ${conceptsHTML}
-              </div>
+              ${this.renderFloorMap(floorData, selIdx, callIdx)}
+              ${sheetHTML}
               ${certHTML}
             </section>
 
@@ -11028,6 +11357,171 @@
       };
     } catch (e) { console.warn("clean theme", e); }
   })();
+</script>
+<script>
+  /* v25：題目視窗的後處理（保留視窗捲動位置、倒數同步、鎖住背景捲動、Esc 關閉） */
+  (function () {
+    const E = HospitalEngine, _r = E.renderCurrentView;
+    E.renderCurrentView = function (opts) {
+      const old = document.getElementById("fmHost");
+      const sh = document.getElementById("roomSheet");
+      const keep = sh ? sh.scrollTop : 0, hadSheet = !!sh;
+      if (old) old.remove();
+      _r.call(this, opts);
+      // 視窗掛在 body 上，避免被帶動畫的外層容器影響 fixed 定位
+      const ov = document.querySelector("#appMain .fm-overlay");
+      if (ov) {
+        const host = document.createElement("div");
+        host.id = "fmHost";
+        document.body.appendChild(host);
+        host.appendChild(ov);
+      }
+      const sh2 = document.getElementById("roomSheet");
+      if (sh2 && hadSheet) sh2.scrollTop = keep;
+      document.body.style.overflow = sh2 ? "hidden" : "";
+      if (!sh2) this._cdStop();
+      this._cdSync();
+    };
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && document.getElementById("roomSheet")) E.closeRoom(E.state.activeFloor);
+    });
+  })();
+</script>
+<script>
+/* ============================================================================
+ * CUTe 文案醫院 · Supabase 雲端紀錄模組（離線優先）
+ *   - 學生用「班級代碼 + 暱稱」進入；背後是 Supabase 匿名登入，不收姓名、不收 email
+ *   - 整份遊戲存檔（進度、前後測、自開處方文案、問卷）存成每位學生一列，RLS 限本人讀寫
+ *   - 沒網路 / 沒登入時遊戲照常運作；有網路時自動補傳
+ *   - anonKey 是「公開」金鑰（設計上就會出現在網頁裡），安全性靠資料表的 RLS，不是靠它保密
+ * 這份檔案是 index.html 內嵌腳本的原始碼；改這裡之後要同步貼回 index.html。
+ * ============================================================================ */
+(function () {
+  const CFG = {
+    url: "https://zuhazupijaqueiqgjhij.supabase.co",
+    anonKey: "sb_publishable_IyqG2dx7D6yPRIqD21VOPw_IOhuCQTL" /* 公開的 publishable key（可放在網頁裡） */
+  };
+  const E = typeof HospitalEngine !== "undefined" ? HospitalEngine : null;
+  if (!E || !CFG.anonKey) return;                       // 未設定金鑰：完全不啟用，維持純離線版
+
+  const KEY = "cute_cloud_v1";
+  const T = "student_progress";
+  let M = { session: null, classCode: "", nickname: "", skipped: false, dirty: false };
+  let version = 0, syncedVersion = 0, busy = false, timer = null, status = "off", lastErr = "";
+
+  const load = () => { try { const r = JSON.parse(localStorage.getItem(KEY) || "null"); if (r && typeof r === "object") M = Object.assign(M, r); } catch (e) {} };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch (e) {} };
+  const now = () => Math.floor(Date.now() / 1000);
+  const hdr = tok => Object.assign({ "apikey": CFG.anonKey, "Content-Type": "application/json" }, tok ? { "Authorization": "Bearer " + tok } : {});   // 新式 publishable key 不是 JWT，未登入時不送 Authorization
+
+  async function newAnon() {
+    const r = await fetch(CFG.url + "/auth/v1/signup", { method: "POST", headers: hdr(), body: JSON.stringify({ data: {} }) });
+    if (!r.ok) throw new Error("signup " + r.status);
+    const j = await r.json();
+    if (!j.access_token || !j.user) throw new Error("anonymous sign-in disabled");
+    M.session = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || now() + (j.expires_in || 3600), user_id: j.user.id };
+    save();
+  }
+  async function token() {
+    if (!M.session) await newAnon();
+    if (M.session.expires_at - 60 > now()) return M.session.access_token;
+    const r = await fetch(CFG.url + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: hdr(), body: JSON.stringify({ refresh_token: M.session.refresh_token }) });
+    if (r.status === 400 || r.status === 401) { M.session = null; await newAnon(); return M.session.access_token; }   // 舊身分失效：換新匿名身分
+    if (!r.ok) throw new Error("refresh " + r.status);
+    const j = await r.json();
+    M.session = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || now() + (j.expires_in || 3600), user_id: M.session.user_id };
+    save();
+    return M.session.access_token;
+  }
+
+  async function sync() {
+    if (busy || !M.classCode || !M.dirty) return;
+    if (!navigator.onLine) return setStatus("pending");
+    busy = true; const v = version; setStatus("syncing");
+    try {
+      const tok = await token();
+      const s = E.state || {};
+      const row = {
+        user_id: M.session.user_id, class_code: M.classCode, nickname: M.nickname,
+        pre_score: s.exams && s.exams.pre ? s.exams.pre.correct : null,
+        post_score: s.exams && s.exams.post ? s.exams.post.correct : null,
+        floors_done: Array.isArray(s.completedFloors) ? s.completedFloors.length : 0,
+        state: s, updated_at: new Date().toISOString()
+      };
+      const r = await fetch(CFG.url + "/rest/v1/" + T + "?on_conflict=user_id", {
+        method: "POST", headers: Object.assign(hdr(tok), { "Prefer": "resolution=merge-duplicates,return=minimal" }), body: JSON.stringify(row)
+      });
+      if (!r.ok) throw new Error("upsert " + r.status + " " + (await r.text()).slice(0, 120));
+      syncedVersion = v; if (v === version) { M.dirty = false; save(); }
+      lastErr = ""; setStatus(M.dirty ? "pending" : "ok");
+    } catch (e) { lastErr = String(e && e.message || e); setStatus("pending"); }
+    busy = false;
+    if (M.dirty && version !== syncedVersion && navigator.onLine && !lastErr) schedule(1500);
+  }
+  function schedule(ms) { clearTimeout(timer); timer = setTimeout(sync, ms == null ? 4000 : ms); }
+  function markDirty() { if (!M.classCode) return; version++; M.dirty = true; save(); setStatus("pending"); schedule(); }
+
+  /* ---------- 介面 ---------- */
+  const css = (el, o) => (Object.assign(el.style, o), el);
+  const mk = (tag, o, text) => { const el = document.createElement(tag); if (o) css(el, o); if (text != null) el.textContent = text; return el; };
+  let chip, modal;
+  const LABEL = { off: "☁ 未登入", ok: "☁ 已同步", pending: "☁ 待同步", syncing: "☁ 同步中…" };
+  function setStatus(s) { status = s; if (chip) { chip.textContent = LABEL[M.classCode ? s : "off"] + (M.classCode ? "・" + M.classCode : ""); chip.title = lastErr ? "上次錯誤：" + lastErr : "雲端學習紀錄"; } }
+  function closeModal() { if (modal) { modal.remove(); modal = null; } }
+  function openModal() {
+    closeModal();
+    modal = mk("div", { position: "fixed", inset: "0", zIndex: 70, background: "rgba(15,23,42,.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: "16px" });
+    const box = mk("div", { background: "#fff", borderRadius: "20px", maxWidth: "380px", width: "100%", padding: "22px", boxShadow: "0 20px 50px rgba(0,0,0,.3)", fontFamily: "inherit", color: "#0f172a" });
+    box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
+    const logged = !!M.classCode;
+    box.appendChild(mk("h3", { fontSize: "18px", fontWeight: 900, margin: "0 0 6px" }, logged ? "☁ 雲端學習紀錄" : "🏥 報到：班級代碼 + 暱稱"));
+    box.appendChild(mk("p", { fontSize: "12px", color: "#475569", lineHeight: 1.6, margin: "0 0 12px" },
+      "你的作答與寫的文案會儲存到雲端，供教學研究使用。請不要輸入真實姓名或 email，用暱稱就好。"));
+    const inp = (ph, max, val) => { const i = mk("input", { width: "100%", boxSizing: "border-box", padding: "10px 12px", border: "1px solid #cbd5e1", borderRadius: "12px", fontSize: "14px", fontWeight: 700, marginBottom: "8px" }); i.placeholder = ph; i.maxLength = max; i.value = val || ""; return i; };
+    const msg = mk("div", { fontSize: "12px", color: "#dc2626", minHeight: "16px", marginBottom: "6px" });
+    const row = mk("div", { display: "flex", gap: "8px", justifyContent: "flex-end", flexWrap: "wrap" });
+    const btn = (t, bg, fg, fn) => { const b = mk("button", { padding: "9px 14px", borderRadius: "12px", border: "0", background: bg, color: fg, fontWeight: 800, fontSize: "13px", cursor: "pointer" }, t); b.onclick = fn; return b; };
+    if (logged) {
+      box.appendChild(mk("p", { fontSize: "13px", margin: "0 0 4px" }, "班級代碼：" + M.classCode + "　暱稱：" + M.nickname));
+      box.appendChild(mk("p", { fontSize: "12px", color: "#475569", margin: "0 0 12px" }, "狀態：" + ({ ok: "已同步", pending: "有資料待同步（連上網路會自動補傳）", syncing: "同步中", off: "未登入" })[status]));
+      row.appendChild(btn("登出（本機進度保留）", "#f1f5f9", "#334155", () => { M.session = null; M.classCode = ""; M.nickname = ""; M.dirty = false; M.skipped = false; save(); setStatus("off"); closeModal(); }));
+      row.appendChild(btn("立即同步", "#2563eb", "#fff", () => { M.dirty = true; sync(); closeModal(); }));
+      row.appendChild(btn("關閉", "#f1f5f9", "#334155", closeModal));
+      box.appendChild(row);
+    } else {
+      const c = inp("班級代碼（老師會告訴你，例如 A113）", 20), n = inp("暱稱（最多 16 字）", 16, E.state && E.state.doctorName !== "新進醫師" ? E.state.doctorName : "");
+      box.appendChild(c); box.appendChild(n); box.appendChild(msg);
+      row.appendChild(btn("先不登入", "#f1f5f9", "#334155", () => { M.skipped = true; save(); closeModal(); }));
+      row.appendChild(btn("進入醫院", "#2563eb", "#fff", async function () {
+        const code = c.value.trim().toUpperCase().replace(/\s+/g, ""), nick = n.value.trim();
+        if (code.length < 2 || !/^[A-Z0-9_\-一-鿿]+$/.test(code)) return void (msg.textContent = "班級代碼請輸入 2–20 字（英數字或中文，不含空格）。");
+        if (!nick) return void (msg.textContent = "請輸入暱稱。");
+        this.disabled = true; msg.style.color = "#475569"; msg.textContent = "連線中…";
+        try { M.session = null; await newAnon(); } catch (e) { this.disabled = false; msg.style.color = "#dc2626"; msg.textContent = navigator.onLine ? "目前無法登入雲端，可以先按「先不登入」，進度仍會存在這台裝置。" : "目前沒有網路，可以先按「先不登入」。"; lastErr = String(e.message || e); return; }
+        M.classCode = code; M.nickname = nick; M.skipped = false; M.dirty = true; save();
+        if (E.state && E.state.doctorName === "新進醫師") { E.state.doctorName = nick; E.saveState(); E.updateHeaderUI && E.updateHeaderUI(); }
+        closeModal(); markDirty(); sync();
+      }));
+      box.appendChild(row);
+    }
+    modal.appendChild(box); modal.addEventListener("click", ev => { if (ev.target === modal) closeModal(); });
+    document.body.appendChild(modal);
+  }
+
+  function init() {
+    load();
+    chip = mk("button", { position: "fixed", left: "10px", bottom: "10px", zIndex: 40, padding: "6px 10px", borderRadius: "999px", border: "1px solid #cbd5e1", background: "rgba(255,255,255,.92)", color: "#334155", fontSize: "11px", fontWeight: 800, cursor: "pointer" });
+    chip.onclick = openModal; document.body.appendChild(chip);
+    setStatus(M.dirty ? "pending" : (M.classCode ? "ok" : "off"));
+    const _save = E.saveState; E.saveState = function () { const r = _save.apply(this, arguments); try { markDirty(); } catch (e) {} return r; };
+    window.addEventListener("online", () => schedule(500));
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sync(); else schedule(500); });
+    setInterval(() => { if (M.dirty) schedule(0); }, 60000);
+    if (M.classCode && M.dirty) schedule(1500);
+    if (!M.classCode && !M.skipped) setTimeout(openModal, 600);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
 </script>
 </body>
 </html>
