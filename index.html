@@ -11523,5 +11523,204 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
 </script>
+<script id="v26-polish">
+/* ===== v26 手感與導引層（加法式：不改題庫、不改存檔格式） ===== */
+(function () {
+  const E = typeof HospitalEngine !== "undefined" ? HospitalEngine : null, DB = typeof HOSPITAL_CURRICULUM_DB !== "undefined" ? HOSPITAL_CURRICULUM_DB : null;
+  if (!E || !DB) return;
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = (s, r) => (r || document).querySelector(s);
+  let ptr = { x: innerWidth / 2, y: innerHeight / 2 };
+  addEventListener("pointerdown", e => { ptr = { x: e.clientX, y: e.clientY }; }, true);
+
+  // ---- 樣式 ----
+  const st = document.createElement("style");
+  st.textContent = `
+  .v26-float{position:fixed;z-index:70;pointer-events:none;font-weight:900;font-size:20px;color:#059669;text-shadow:0 2px 0 #fff,0 0 8px #fff;animation:v26up 1.1s ease-out forwards;white-space:nowrap}
+  .v26-float.bad{color:#E11D48}
+  @keyframes v26up{0%{transform:translate(-50%,0) scale(.6);opacity:0}15%{transform:translate(-50%,-10px) scale(1.15);opacity:1}100%{transform:translate(-50%,-64px) scale(1);opacity:0}}
+  .v26-shake{animation:v26shake .38s}
+  @keyframes v26shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+  #v26Combo{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:60;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#F59E0B,#EF4444);color:#fff;font-weight:900;font-size:15px;box-shadow:0 6px 18px rgba(239,68,68,.35);opacity:0;transition:opacity .2s}
+  #v26Combo.on{opacity:1;animation:v26pop .35s}
+  @keyframes v26pop{0%{transform:translateX(-50%) scale(.6)}60%{transform:translateX(-50%) scale(1.18)}100%{transform:translateX(-50%) scale(1)}}
+  #v26Quest{position:sticky;top:var(--v26h,100px);z-index:30;display:flex;gap:6px;margin:0 0 14px;padding:6px;border-radius:18px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border:1px solid #E2E8F0;box-shadow:0 4px 14px rgba(15,23,42,.08)}
+  #v26Quest button{flex:1;min-width:0;text-align:left;padding:7px 10px;border-radius:13px;border:2px solid transparent;background:#F1F5F9;color:#64748B;font-size:11px;font-weight:800;line-height:1.25;transition:all .2s}
+  #v26Quest button b{display:block;font-size:12px;color:#334155}
+  #v26Quest button.cur{background:#DBEAFE;border-color:#3B82F6;color:#1D4ED8}
+  #v26Quest button.cur b{color:#1E3A8A}
+  #v26Quest button.done{background:#D1FAE5;color:#047857}
+  #v26Quest button.done b{color:#065F46}
+  #v26Quest button.lock{opacity:.55}
+  @media(min-width:640px){#v26Quest button{font-size:12px;padding:9px 14px}#v26Quest button b{font-size:14px}}
+  #v26Clear{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.6);backdrop-filter:blur(3px);animation:v26fade .25s}
+  @keyframes v26fade{from{opacity:0}to{opacity:1}}
+  #v26Clear .card{position:relative;overflow:hidden;width:100%;max-width:400px;border-radius:28px;background:#fff;padding:26px 22px 22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:v26card .5s cubic-bezier(.2,1.3,.4,1)}
+  @keyframes v26card{from{transform:translateY(40px) scale(.85);opacity:0}to{transform:none;opacity:1}}
+  #v26Clear .stars{font-size:44px;letter-spacing:6px;margin:6px 0 2px}
+  #v26Clear .stars span{display:inline-block;opacity:.18;filter:grayscale(1)}
+  #v26Clear .stars span.on{opacity:1;filter:none;animation:v26star .5s both}
+  @keyframes v26star{0%{transform:scale(0) rotate(-90deg)}70%{transform:scale(1.4) rotate(10deg)}100%{transform:scale(1)}}
+  #v26Clear h3{font-size:20px;font-weight:900;color:#0F172A}
+  #v26Clear .big{font-size:42px;font-weight:900;color:#2563EB;line-height:1.1}
+  #v26Clear .row{display:flex;gap:8px;margin-top:16px}
+  #v26Clear .row button{flex:1;padding:12px 8px;border-radius:16px;font-weight:900;font-size:13px}
+  #v26Clear .p{background:#2563EB;color:#fff}#v26Clear .s{background:#F1F5F9;color:#334155}
+  .v26-conf{position:fixed;top:-20px;z-index:85;pointer-events:none;font-size:20px;animation:v26fall linear forwards}
+  @keyframes v26fall{to{transform:translateY(110vh) rotate(540deg)}}
+  #v26Guide{position:fixed;inset:0;z-index:75;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.6)}
+  #v26Guide .card{width:100%;max-width:380px;background:#fff;border-radius:26px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:v26card .45s cubic-bezier(.2,1.3,.4,1)}
+  #v26Guide li{display:flex;gap:12px;align-items:center;padding:10px 0;font-size:14px;font-weight:700;color:#334155;border-bottom:1px dashed #E2E8F0}
+  #v26Guide li:last-child{border:0}#v26Guide li i{font-style:normal;font-size:26px}
+  #v26Guide button{margin-top:14px;width:100%;padding:12px;border-radius:16px;background:#2563EB;color:#fff;font-weight:900}
+  @media(prefers-reduced-motion:reduce){.v26-float,.v26-shake,#v26Combo.on,#v26Clear .card,#v26Clear .stars span.on,.v26-conf,#v26Guide .card{animation:none!important}.v26-conf{display:none}}
+  `;
+  document.head.appendChild(st);
+
+  // ---- 飄字 / 連擊 ----
+  const float = (txt, bad) => {
+    const el = document.createElement("div");
+    el.className = "v26-float" + (bad ? " bad" : "");
+    el.textContent = txt;
+    el.style.left = Math.min(Math.max(ptr.x, 60), innerWidth - 60) + "px";
+    el.style.top = Math.max(ptr.y - 20, 90) + "px";
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1200);
+  };
+  let combo = 0;
+  const comboEl = document.createElement("div"); comboEl.id = "v26Combo"; comboEl.setAttribute("aria-hidden", "true");
+  document.body.appendChild(comboEl);
+  const showCombo = () => {
+    if (combo >= 2) { comboEl.textContent = `🔥 連擊 ×${combo}`; comboEl.classList.remove("on"); void comboEl.offsetWidth; comboEl.classList.add("on"); }
+    else comboEl.classList.remove("on");
+  };
+  const good = () => {
+    combo++;
+    const pts = combo >= 3 ? "+1 診斷 ✔ 連擊！" : "+1 診斷 ✔";
+    float(pts, false); showCombo();
+    if (combo === 3 || combo === 5 || combo === 8) E.sfx && E.sfx("win");
+  };
+  const bad = () => {
+    combo = 0; showCombo(); float("再看一次 🔍", true);
+    const m = $("#appMain"); if (m && !reduce) { m.classList.remove("v26-shake"); void m.offsetWidth; m.classList.add("v26-shake"); }
+  };
+  const solvedCount = () => Object.values(E.state.conceptProgress || {}).filter(c => c.solved).length;
+  const wrongCount = () => Object.values(E.state.conceptProgress || {}).reduce((a, c) => a + (c.wrongOptions?.length || 0) + (c.misses || 0), 0);
+  const wrapAnswer = name => {
+    const o = E[name]; if (!o) return;
+    E[name] = function () {
+      const s0 = solvedCount(), w0 = wrongCount();
+      const r = o.apply(this, arguments);
+      if (solvedCount() > s0) good(); else if (wrongCount() > w0) bad();
+      return r;
+    };
+  };
+  wrapAnswer("handleConceptAnswer"); wrapAnswer("submitMulti");
+  const oa = E.executeAssemblePart;
+  if (oa) E.executeAssemblePart = function (n) {
+    const m0 = E.state.practiceProgress[n]?.mistakes || 0;
+    const r = oa.apply(this, arguments);
+    if ((E.state.practiceProgress[n]?.mistakes || 0) > m0) bad();
+    return r;
+  };
+
+  // ---- 通關結算 ----
+  const confetti = () => {
+    if (reduce) return;
+    const em = ["🎉", "✨", "⭐", "💊", "🩺", "🏆"];
+    for (let i = 0; i < 26; i++) {
+      const c = document.createElement("div"); c.className = "v26-conf"; c.textContent = em[i % em.length];
+      c.style.left = Math.random() * 100 + "vw"; c.style.animationDuration = 1.8 + Math.random() * 1.6 + "s"; c.style.animationDelay = Math.random() * .5 + "s";
+      document.body.appendChild(c); setTimeout(() => c.remove(), 4200);
+    }
+  };
+  const starsOf = sc => sc >= 92 ? 3 : sc >= 75 ? 2 : 1;
+  const showClear = n => {
+    const f = DB.floors.find(x => x.floor === n); if (!f || $("#v26Clear")) return;
+    const sc = E.state.floorScores[n] ?? 100, k = starsOf(sc);
+    const tags = {};
+    f.concepts.forEach(q => { const c = E.state.conceptProgress[q.id]; if (c && ((c.wrongOptions?.length || 0) + (c.misses || 0)) > 0) tags[q.tag] = (c.wrongOptions?.length || 0) + (c.misses || 0); });
+    const weak = Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
+    const msg = k === 3 ? (weak.length ? "近乎滿分的診斷，小失誤下次就能補上！" : "零失誤等級的診斷，主任都想請你吃飯！") : k === 2 ? "表現穩健，再看一眼錯題會更紮實。" : "順利出院！回頭看看錯題，下次拿三星。";
+    const el = document.createElement("div"); el.id = "v26Clear"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
+    el.innerHTML = `<div class="card">
+      <div style="font-size:13px;font-weight:800;color:#64748B">${f.code} ${f.dept}</div>
+      <h3>🏆 病人康復出院！</h3>
+      <div class="stars">${[0, 1, 2].map(i => `<span class="${i < k ? "on" : ""}" style="animation-delay:${.35 + i * .25}s">⭐</span>`).join("")}</div>
+      <div class="big">${sc}<span style="font-size:16px;color:#64748B"> 分</span></div>
+      <p style="font-size:13px;color:#475569;margin-top:6px">${msg}</p>
+      ${weak.length ? `<p style="margin-top:10px;font-size:12px;font-weight:800;color:#9A3412;background:#FFEDD5;border-radius:12px;padding:8px">下次留意：${weak.join("、")}</p>` : `<p style="margin-top:10px;font-size:12px;font-weight:800;color:#065F46;background:#D1FAE5;border-radius:12px;padding:8px">這層沒有任何弱點標記 ✔</p>`}
+      <div class="row"><button class="s" id="v26Stay">回頭看看</button>${n < 10 ? `<button class="p" id="v26Next">下一層 ${n + 1}F ➡️</button>` : `<button class="p" id="v26Next">看結業報告 🎓</button>`}</div></div>`;
+    document.body.appendChild(el);
+    E.sfx && E.sfx("win"); confetti();
+    const close = () => el.remove();
+    $("#v26Stay").onclick = close;
+    $("#v26Next").onclick = () => { close(); n < 10 ? E.enterFloor(n + 1) : E.switchTab("records"); window.scrollTo({ top: 0 }); };
+    el.addEventListener("click", e => { if (e.target === el) close(); });
+    $("#v26Next").focus();
+  };
+  const ocf = E.checkFloorCompletion;
+  E.checkFloorCompletion = function (n) {
+    const had = (E.state.completedFloors || []).includes(n);
+    const r = ocf.apply(this, arguments);
+    if (!had && E.state.completedFloors.includes(n)) setTimeout(() => showClear(n), 700);
+    return r;
+  };
+
+  // ---- 樓層任務列 ----
+  const stageState = n => {
+    const f = DB.floors.find(x => x.floor === n);
+    const sv = f.concepts.filter(q => E.state.conceptProgress[q.id]?.solved).length, tot = f.concepts.length;
+    const p2 = !!E.state.practiceProgress[n]?.completed;
+    const rx = E.state.ownRx && E.state.ownRx[n] && E.state.ownRx[n].at;
+    return { sv, tot, d1: sv === tot, d2: p2, d3: !!rx };
+  };
+  const heads = () => [...document.querySelectorAll("#appMain h3")].reduce((o, h) => {
+    const t = h.textContent.trim(); const m = t.match(/^第([一二三])關/);
+    if (m && !o[m[1]]) o[m[1]] = h.closest("section") || h; return o;
+  }, {});
+  const buildQuest = () => {
+    const old = $("#v26Quest"); if (old) old.remove();
+    if (E.state.currentTab !== "floor") return;
+    const main = $("#appMain"); if (!main) return;
+    const n = E.state.activeFloor, s = stageState(n), H = heads();
+    if (!H["一"]) return;
+    const cur = !s.d1 ? 1 : !s.d2 ? 2 : !s.d3 ? 3 : 0;
+    const items = [
+      ["一", "① 診斷", `${s.sv}/${s.tot} 題`, s.d1, 1],
+      ["二", "② 手術", s.d2 ? "完成" : s.d1 ? "進行中" : "診斷後開放", s.d2, 2],
+      ["三", "③ 開處方", s.d3 ? "已開立" : "選修挑戰", s.d3, 3]
+    ];
+    const hd = $("header"); if (hd) document.documentElement.style.setProperty("--v26h", (hd.offsetHeight + 6) + "px");
+    const bar = document.createElement("nav"); bar.id = "v26Quest"; bar.setAttribute("aria-label", "本層任務進度");
+    bar.innerHTML = items.map(([k, t, sub, d, i]) => `<button type="button" data-k="${k}" class="${d ? "done" : i === cur ? "cur" : ""}"><b>${d ? "✔ " : ""}${t}</b>${sub}</button>`).join("");
+    bar.onclick = e => { const b = e.target.closest("button"); if (!b) return; const t = heads()[b.dataset.k]; if (t) t.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); };
+    const first = main.firstElementChild; const host = first && first.firstElementChild ? first : main;
+    (first || main).insertBefore(bar, (first || main).children[1] || null);
+  };
+  const orc = E.renderCurrentView;
+  E.renderCurrentView = function () {
+    const r = orc.apply(this, arguments);
+    try { buildQuest(); } catch (e) { console.warn("quest", e); }
+    return r;
+  };
+
+  // ---- 首次玩法導引 ----
+  const GK = "cute_v26_guide";
+  const guide = () => {
+    try { if (localStorage.getItem(GK) || E.state.currentTab !== "floor" || $("#v26Guide") || $("#storyModal:not(.hidden)")) return; } catch (e) { return; }
+    const el = document.createElement("div"); el.id = "v26Guide"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
+    el.innerHTML = `<div class="card"><h3 style="font-size:19px;font-weight:900;color:#0F172A">🩺 3 步通關</h3>
+      <p style="font-size:12px;color:#64748B;margin:2px 0 6px">每一層都一樣玩，約 5 分鐘。</p>
+      <ul><li><i>🔍</i>① 診斷：回答觀念題，答對就點亮病歷</li><li><i>🛠</i>② 手術：動手修好那份爛文案</li><li><i>✍️</i>③ 開處方：用自己的題材寫一份（選修）</li></ul>
+      <button id="v26Go">開始看診</button></div>`;
+    document.body.appendChild(el);
+    const done = () => { try { localStorage.setItem(GK, "1"); } catch (e) {} el.remove(); };
+    $("#v26Go").onclick = done; el.addEventListener("click", e => { if (e.target === el) done(); });
+  };
+  const og = E.closeStory;
+  if (og) E.closeStory = function () { const r = og.apply(this, arguments); setTimeout(guide, 250); return r; };
+})();
+</script>
 </body>
 </html>
