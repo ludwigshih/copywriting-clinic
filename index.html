@@ -11528,6 +11528,13 @@
 (function () {
   const E = typeof HospitalEngine !== "undefined" ? HospitalEngine : null, DB = typeof HOSPITAL_CURRICULUM_DB !== "undefined" ? HOSPITAL_CURRICULUM_DB : null;
   if (!E || !DB) return;
+  /* 經典模式：網址加 ?classic=1，或頁尾切換，即完全停用本層，回到 v25 行為 */
+  let off = false;
+  try { off = /[?&]classic=1/.test(location.search) || localStorage.getItem("cute_polish") === "off"; } catch (e) {}
+  const mk = document.querySelector("footer");
+  if (mk) { const a = document.createElement("a"); a.href = "#"; a.style.cssText = "display:block;margin-top:6px;text-decoration:underline;color:#64748B"; a.textContent = off ? "切換為遊戲強化模式" : "切換為經典模式（關閉連擊／任務列／結算畫面）";
+    a.onclick = ev => { ev.preventDefault(); try { localStorage.setItem("cute_polish", off ? "on" : "off"); } catch (e) {} location.href = location.pathname; }; mk.appendChild(a); }
+  if (off) return;
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $ = (s, r) => (r || document).querySelector(s);
   let ptr = { x: innerWidth / 2, y: innerHeight / 2 };
@@ -11573,6 +11580,13 @@
   #v26Guide li{display:flex;gap:12px;align-items:center;padding:10px 0;font-size:14px;font-weight:700;color:#334155;border-bottom:1px dashed #E2E8F0}
   #v26Guide li:last-child{border:0}#v26Guide li i{font-style:normal;font-size:26px}
   #v26Guide button{margin-top:14px;width:100%;padding:12px;border-radius:16px;background:#2563EB;color:#fff;font-weight:900}
+  @media(max-width:640px){#toastContainer>*:not(:last-child){display:none}#toastContainer{bottom:12px!important}}
+  #v26Why{position:fixed;left:12px;right:12px;margin:0 auto;bottom:14px;z-index:65;max-width:440px;background:#fff;border:2px solid #F59E0B;border-radius:20px;padding:12px 14px;box-shadow:0 14px 36px rgba(15,23,42,.3);animation:v26card .4s cubic-bezier(.2,1.3,.4,1)}
+  #v26Why b{color:#B45309;font-size:12px}#v26Why p{font-size:13px;color:#334155;line-height:1.55;margin-top:4px}
+  #v26Why button{position:absolute;top:6px;right:10px;font-size:16px;color:#94A3B8}
+  #v26Clear .rank{margin-top:10px;font-size:13px;font-weight:900;color:#6D28D9;background:#EDE9FE;border-radius:12px;padding:8px;animation:v26pop2 .5s .9s both}
+  @keyframes v26pop2{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+  @media(prefers-reduced-motion:reduce){#v26Why{animation:none!important}}
   @media(prefers-reduced-motion:reduce){.v26-float,.v26-shake,#v26Combo.on,#v26Clear .card,#v26Clear .stars span.on,.v26-conf,#v26Guide .card{animation:none!important}.v26-conf{display:none}}
   `;
   document.head.appendChild(st);
@@ -11595,7 +11609,7 @@
     else comboEl.classList.remove("on");
   };
   const good = () => {
-    combo++;
+    hideWhy(); combo++;
     const pts = combo >= 3 ? "+1 診斷 ✔ 連擊！" : "+1 診斷 ✔";
     float(pts, false); showCombo();
     if (combo === 3 || combo === 5 || combo === 8) E.sfx && E.sfx("win");
@@ -11616,6 +11630,19 @@
     };
   };
   wrapAnswer("handleConceptAnswer"); wrapAnswer("submitMulti");
+  // 同一題錯 2 次：底部浮出「為什麼」（題庫的 explanation），不重複揭曉選項
+  const hideWhy = () => { const w = $("#v26Why"); if (w) w.remove(); };
+  const whyCheck = (id) => {
+    const f = DB.floors.find(x => x.floor === E.state.activeFloor); const q = f && f.concepts.find(x => x.id === id); const c = E.state.conceptProgress[id];
+    if (!q || !c || c.solved || !q.explanation) return;
+    if (((c.wrongOptions?.length || 0) + (c.misses || 0)) < 2) return;
+    hideWhy();
+    const el = document.createElement("div"); el.id = "v26Why"; el.setAttribute("role", "note");
+    el.innerHTML = `<button aria-label="關閉">✕</button><b>💡 主治醫師提示 · ${q.tag || "觀念"}</b><p></p>`;
+    el.querySelector("p").textContent = q.explanation; el.querySelector("button").onclick = hideWhy;
+    document.body.appendChild(el); setTimeout(hideWhy, 14000);
+  };
+  ["handleConceptAnswer", "submitMulti"].forEach(nm => { const o = E[nm]; if (!o) return; E[nm] = function (n, id) { const r = o.apply(this, arguments); whyCheck(id); return r; }; });
   const oa = E.executeAssemblePart;
   if (oa) E.executeAssemblePart = function (n) {
     const m0 = E.state.practiceProgress[n]?.mistakes || 0;
@@ -11635,9 +11662,9 @@
     }
   };
   const starsOf = sc => sc >= 92 ? 3 : sc >= 75 ? 2 : 1;
-  const showClear = n => {
+  const showClear = (n, rank) => {
     const f = DB.floors.find(x => x.floor === n); if (!f || $("#v26Clear")) return;
-    const sc = E.state.floorScores[n] ?? 100, k = starsOf(sc);
+    hideWhy(); const sc = E.state.floorScores[n] ?? 100, k = starsOf(sc);
     const tags = {};
     f.concepts.forEach(q => { const c = E.state.conceptProgress[q.id]; if (c && ((c.wrongOptions?.length || 0) + (c.misses || 0)) > 0) tags[q.tag] = (c.wrongOptions?.length || 0) + (c.misses || 0); });
     const weak = Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
@@ -11650,6 +11677,7 @@
       <div class="big">${sc}<span style="font-size:16px;color:#64748B"> 分</span></div>
       <p style="font-size:13px;color:#475569;margin-top:6px">${msg}</p>
       ${weak.length ? `<p style="margin-top:10px;font-size:12px;font-weight:800;color:#9A3412;background:#FFEDD5;border-radius:12px;padding:8px">下次留意：${weak.join("、")}</p>` : `<p style="margin-top:10px;font-size:12px;font-weight:800;color:#065F46;background:#D1FAE5;border-radius:12px;padding:8px">這層沒有任何弱點標記 ✔</p>`}
+      ${rank ? `<div class="rank">🎖 晉升為「${rank}」！</div>` : ""}
       <div class="row"><button class="s" id="v26Stay">回頭看看</button>${n < 10 ? `<button class="p" id="v26Next">下一層 ${n + 1}F ➡️</button>` : `<button class="p" id="v26Next">看結業報告 🎓</button>`}</div></div>`;
     document.body.appendChild(el);
     E.sfx && E.sfx("win"); confetti();
@@ -11661,9 +11689,9 @@
   };
   const ocf = E.checkFloorCompletion;
   E.checkFloorCompletion = function (n) {
-    const had = (E.state.completedFloors || []).includes(n);
+    const had = (E.state.completedFloors || []).includes(n); const rk0 = E.getCurrentRank().title;
     const r = ocf.apply(this, arguments);
-    if (!had && E.state.completedFloors.includes(n)) setTimeout(() => showClear(n), 700);
+    if (!had && E.state.completedFloors.includes(n)) { const rk1 = E.getCurrentRank().title; setTimeout(() => showClear(n, rk1 !== rk0 ? rk1 : null), 700); }
     return r;
   };
 
