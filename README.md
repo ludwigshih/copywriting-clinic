@@ -17,4 +17,5 @@
 - 手機優先的質性＋量表回饋表單；學生只能「新增」，不能讀取任何回饋（RLS）。
 - 先把 `feedback/setup.sql` 整段貼到 Supabase SQL Editor 執行一次。
 - 老師取得回饋：開 `/feedback/?teacher`，輸入老師密碼（與共筆牆相同）後下載 CSV；或直接在 Supabase 後台 Table Editor 開 `student_feedback` 匯出。
-- `qr/` 內是遊戲與回饋頁的 QR code（含並排投影圖）。
+- `guide/` 是學生使用說明頁（怎麼玩、存檔、怎麼填回饋）；`guide/*.pdf` 為可列印版。
+- `qr/` 內是遊戲、回饋頁、說明頁的 QR code（含並排投影圖）。
