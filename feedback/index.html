@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CUTe 文案醫院 · 學習回饋</title>
+<style>
+  :root { --bg:#eef1f5; --ink:#1f2a37; --muted:#5b6675; --blue:#2d4a6b; --yel:#f2c94c; --red:#c0392b; --line:#d5dbe3; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; background:var(--bg); color:var(--ink); line-height:1.65; }
+  header { background:var(--blue); color:#fff; padding:18px 18px 16px; }
+  header h1 { margin:0; font-size:21px; }
+  header p { margin:4px 0 0; font-size:14px; opacity:.9; }
+  main { max-width:720px; margin:0 auto; padding:14px 14px 60px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin:14px 0; }
+  h2 { font-size:17px; margin:0 0 4px; color:var(--blue); }
+  .hint { color:var(--muted); font-size:13.5px; margin:2px 0 10px; }
+  label.q { display:block; font-weight:700; margin:16px 0 4px; font-size:15.5px; }
+  textarea, input[type=text], input[type=password] { width:100%; font:inherit; font-size:16px; padding:10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  textarea { min-height:92px; resize:vertical; }
+  .cnt { text-align:right; font-size:12px; color:var(--muted); }
+  .lk { padding:10px 0; border-bottom:1px dashed var(--line); }
+  .lk:last-child { border-bottom:0; }
+  .lk .t { font-size:15px; margin-bottom:6px; }
+  .scale { display:flex; gap:6px; }
+  .scale label { flex:1; text-align:center; }
+  .scale input { position:absolute; opacity:0; pointer-events:none; }
+  .scale span { display:block; padding:9px 0; border:1px solid var(--line); border-radius:8px; font-weight:700; background:#f7f9fb; cursor:pointer; }
+  .scale input:checked + span { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .scale input:focus-visible + span { outline:3px solid var(--yel); }
+  .ends { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-top:3px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chips input { position:absolute; opacity:0; pointer-events:none; }
+  .chips span { display:block; padding:8px 12px; border:1px solid var(--line); border-radius:999px; font-size:14px; background:#f7f9fb; cursor:pointer; }
+  .chips input:checked + span { background:var(--yel); border-color:#c9a21e; font-weight:700; }
+  .chips input:focus-visible + span { outline:3px solid var(--blue); }
+  .consent { background:#fff9e0; border-color:#e6cf73; font-size:14.5px; }
+  .consent label { display:flex; gap:10px; align-items:flex-start; margin-top:10px; font-weight:700; }
+  .consent input { width:22px; height:22px; margin-top:3px; flex:none; }
+  button { font:inherit; font-size:17px; font-weight:700; width:100%; padding:14px; border:0; border-radius:10px; background:var(--blue); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.55; cursor:default; }
+  .btn2 { background:#fff; color:var(--blue); border:1px solid var(--blue); margin-top:8px; }
+  .err { color:var(--red); font-size:14px; margin:8px 0 0; min-height:1.2em; }
+  .ok { text-align:center; padding:26px 10px; }
+  .ok h2 { font-size:22px; }
+  .hp { position:absolute; left:-9999px; height:0; overflow:hidden; }
+  footer { text-align:center; font-size:12px; color:var(--muted); margin-top:24px; }
+  footer a { color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td, th { border:1px solid var(--line); padding:4px 6px; text-align:left; vertical-align:top; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏥 CUTe 文案醫院 · 學習回饋</h1>
+  <p>玩完遊戲後，花 5 分鐘告訴我們你的真實感受。沒有標準答案，越具體越有幫助。<br><a href="../guide/" style="color:#f2c94c">📖 不知道怎麼寫？先看使用說明</a></p>
+</header>
+<main id="app">
+
+<form id="form" novalidate>
+  <section class="consent">
+    <h2>研究使用說明</h2>
+    <div>本回饋用於<b>改進課程與遊戲教材</b>，以及<b>教學成效研究與教學成果報告</b>。回答<b>不計入成績</b>，可以不留姓名；若引用你的話，只會用「去識別」的方式（不出現姓名、不出現暱稱）。送出前請勿在內容中寫下自己或他人的姓名、學號、電話等個資。</div>
+    <label><input type="checkbox" id="consent"> 我了解並同意以上用途</label>
+  </section>
+
+  <section>
+    <h2>基本資料（選填）</h2>
+    <label class="q" for="course">班級／課程</label>
+    <input type="text" id="course" maxlength="40" placeholder="例：視傳系創意溝通與文案寫作">
+    <label class="q" for="nick">暱稱（可留空，完全匿名）</label>
+    <input type="text" id="nick" maxlength="16" placeholder="不用真名">
+  </section>
+
+  <section>
+    <h2>一、同意程度</h2>
+    <p class="hint">1＝非常不同意　5＝非常同意</p>
+    <div id="likert"></div>
+  </section>
+
+  <section>
+    <h2>二、請用自己的話寫</h2>
+    <p class="hint">每題 2–3 句就好；舉具體的例子（哪一層、哪一題、哪個畫面）最有價值。</p>
+    <div id="opens"></div>
+    <label class="q">哪幾層對你幫助最大？（可複選）</label>
+    <div class="chips" id="floors"></div>
+  </section>
+
+  <div class="hp" aria-hidden="true"><label>請勿填寫<input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
+  <button type="submit" id="send">送出回饋</button>
+  <div class="err" id="err" role="alert"></div>
+</form>
+
+<div id="done" hidden>
+  <section class="ok">
+    <h2>✅ 已送出，謝謝你！</h2>
+    <p>你的回饋會幫助下一屆同學，也讓這個教材變得更好。</p>
+  </section>
+</div>
+
+<footer>CUTe 文案醫院 · <a href="../guide/">使用說明</a> · <a href="../">回遊戲</a> · <a href="./?teacher" id="tlink">老師入口</a></footer>
+</main>
+
+<script>
+(function () {
+  const CFG = { url: "https://zuhazupijaqueiqgjhij.supabase.co", anonKey: "sb_publishable_IyqG2dx7D6yPRIqD21VOPw_IOhuCQTL" };   // 公開的 publishable key；安全性靠資料表 RLS（只能新增、不能讀取）
+  const $ = s => document.querySelector(s);
+  const H = { "apikey": CFG.anonKey, "Content-Type": "application/json" };
+
+  const LIKERT = [
+    ["engage",   "醫院情境（病人、診間、闖關）讓我很投入，像真的在實習。"],
+    ["motive",   "比起只聽講，這種遊戲方式讓我更有動機學習文案寫作。"],
+    ["concept",  "題目、解析與第二關實作幫助我理解文案寫作的概念。"],
+    ["hint",     "答錯時的提示與醫師解析，讓我知道自己錯在哪裡、怎麼改。"],
+    ["transfer", "我能把學到的技巧用在真實的文案或課堂作業上。"],
+    ["confid",   "玩完之後，我對自己寫文案更有信心。"],
+    ["better",   "和傳統的講授＋紙本練習相比，這個遊戲對我的學習更有幫助。"],
+    ["recommend","我會推薦這個遊戲給其他同學。"]
+  ];
+  const OPEN = [
+    ["q_gain",      "1. 玩完之後，你覺得自己「最有收穫」的是什麼？", "例：以前我寫文案都直接寫活動資訊，現在會先想受眾在意什麼。"],
+    ["q_skill",     "2. 你的文案寫作能力在哪些地方進步了？請舉一個具體的例子。", "例：修改前後的差別、現在會多做哪一個檢查步驟。"],
+    ["q_mechanic",  "3. 哪一個樓層或哪一種玩法（診斷題、第二關操作、自開處方、護理師提示）最有幫助？為什麼？", ""],
+    ["q_difficulty","4. 你在過程中遇到什麼困難或卡關？（操作、看不懂、太難／太簡單、手機畫面等）", ""],
+    ["q_suggest",   "5. 如果可以改一件事，你希望這個遊戲怎麼改進？", ""],
+    ["q_compare",   "6. 和一般上課（聽講、看範例、紙本練習）相比，這個遊戲有什麼不同？哪裡比較好或比較差？", ""],
+    ["q_recommend", "7. 你會推薦給學弟妹嗎？請說明原因（或什麼情況下不推薦）。", ""],
+    ["q_message",   "8. 還有什麼想對老師說的？（選填）", ""]
+  ];
+  const FLOORS = ["1F 一句話","2F 受眾","3F 標語","4F 具象化","5F 視覺化","6F 系列","7F 行動呼籲","8F 版面","9F 數據轉譯","10F 倡議倫理"];
+
+  $("#likert").innerHTML = LIKERT.map(([k, t], i) => `<div class="lk"><div class="t">${i + 1}. ${t}</div><div class="scale">` +
+    [1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="${k}" value="${n}"><span>${n}</span></label>`).join("") +
+    `</div><div class="ends"><span>非常不同意</span><span>非常同意</span></div></div>`).join("");
+  $("#opens").innerHTML = OPEN.map(([k, t, ph]) => `<label class="q" for="${k}">${t}</label><textarea id="${k}" maxlength="${k === "q_message" ? 500 : 1000}" placeholder="${ph}"></textarea>`).join("");
+  $("#floors").innerHTML = FLOORS.map(f => `<label><input type="checkbox" name="fl" value="${f.split(" ")[0]}"><span>${f}</span></label>`).join("");
+
+  const DRAFT = "cute_feedback_draft_v1", SENT = "cute_feedback_sent_v1";
+  const collect = () => {
+    const likert = {}; LIKERT.forEach(([k]) => { const c = document.querySelector(`input[name=${k}]:checked`); if (c) likert[k] = +c.value; });
+    const o = { course: $("#course").value.trim(), nickname: $("#nick").value.trim(), consent: $("#consent").checked, likert,
+      helpful_floors: [...document.querySelectorAll("input[name=fl]:checked")].map(x => x.value).join("、"), user_agent: navigator.userAgent.slice(0, 200) };
+    OPEN.forEach(([k]) => o[k] = $("#" + k).value.trim());
+    return o;
+  };
+  // 草稿：寫到一半手機重整也不會消失
+  const saveDraft = () => { try { localStorage.setItem(DRAFT, JSON.stringify(collect())); } catch (e) {} };
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT) || "null");
+    if (d) {
+      $("#course").value = d.course || ""; $("#nick").value = d.nickname || "";
+      OPEN.forEach(([k]) => $("#" + k).value = d[k] || "");
+      Object.entries(d.likert || {}).forEach(([k, v]) => { const r = document.querySelector(`input[name=${k}][value="${v}"]`); if (r) r.checked = true; });
+      (d.helpful_floors || "").split("、").forEach(f => { const c = document.querySelector(`input[name=fl][value="${f}"]`); if (c) c.checked = true; });
+    }
+  } catch (e) {}
+  $("#form").addEventListener("input", saveDraft);
+
+  $("#form").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const err = $("#err"), btn = $("#send"); err.textContent = "";
+    if ($("#website").value) return;                                   // 機器人陷阱
+    const o = collect();
+    if (!o.consent) return err.textContent = "請先勾選上方的研究使用說明。";
+    if (Object.keys(o.likert).length < LIKERT.length) return err.textContent = "第一部分還有題目沒選（共 " + LIKERT.length + " 題）。";
+    if ((o.q_gain + o.q_skill + o.q_mechanic).length < 20) return err.textContent = "請至少用幾句話回答第 1–3 題，越具體越有幫助。";
+    if (localStorage.getItem(SENT) && !confirm("這個裝置已經送出過回饋了，要再送一份嗎？")) return;
+    btn.disabled = true; btn.textContent = "送出中…";
+    try {
+      const r = await fetch(CFG.url + "/rest/v1/student_feedback", { method: "POST", headers: Object.assign({ "Prefer": "return=minimal" }, H), body: JSON.stringify(o) });
+      if (!r.ok) throw new Error(r.status);
+      try { localStorage.setItem(SENT, String(Date.now())); localStorage.removeItem(DRAFT); } catch (e) {}
+      $("#form").hidden = true; $("#done").hidden = false; scrollTo(0, 0);
+    } catch (e) {
+      btn.disabled = false; btn.textContent = "送出回饋";
+      err.textContent = "送出失敗（網路或伺服器問題）。你寫的內容還在，請稍後再按一次送出。";
+    }
+  });
+
+  // ---------- 老師入口：?teacher ----------
+  if (location.search.indexOf("teacher") >= 0) {
+    const csv = rows => "\ufeff" + rows.map(r => r.map(v => { v = v == null ? "" : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",")).join("\r\n");
+    $("#form").hidden = true;
+    const box = document.createElement("section");
+    box.innerHTML = `<h2>老師入口</h2><p class="hint">輸入老師密碼（與共筆牆相同）後，可檢視並下載所有回饋。</p>
+      <input type="password" id="pin" placeholder="老師密碼" autocomplete="off"><button id="go" style="margin-top:10px">讀取回饋</button>
+      <div class="err" id="terr"></div><div id="tout"></div>`;
+    $("#app").insertBefore(box, $("footer"));
+    $("#go").onclick = async () => {
+      const e = $("#terr"); e.textContent = "";
+      try {
+        const r = await fetch(CFG.url + "/rest/v1/rpc/feedback_export", { method: "POST", headers: H, body: JSON.stringify({ p_pin: $("#pin").value }) });
+        if (!r.ok) throw new Error(r.status);
+        const rows = await r.json();
+        if (!rows.length) return e.textContent = "目前沒有資料（或密碼不對）。";
+        const lk = LIKERT.map(x => x[0]);
+        const head = ["編號", "時間", "班級", "暱稱", ...LIKERT.map(x => x[1]), "有幫助的樓層", ...OPEN.map(x => x[1]), "裝置"];
+        const body = rows.map(x => [x.id, x.created_at, x.course, x.nickname, ...lk.map(k => (x.likert || {})[k]), x.helpful_floors, ...OPEN.map(([k]) => x[k]), x.user_agent]);
+        const avg = lk.map(k => { const v = rows.map(x => (x.likert || {})[k]).filter(Number.isFinite); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(2) : "-"; });
+        $("#tout").innerHTML = `<p><b>共 ${rows.length} 份。</b>各題平均（1–5）：</p><table>` + LIKERT.map(([k, t], i) => `<tr><td>${t}</td><td>${avg[i]}</td></tr>`).join("") + `</table><button class="btn2" id="dl">下載 CSV（用 Excel／試算表開啟）</button>`;
+        $("#dl").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv([head, ...body])], { type: "text/csv;charset=utf-8" })); a.download = "CUTe學生回饋_" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove(); };
+      } catch (x) { e.textContent = "讀取失敗：尚未建立資料表／函式，或網路問題。"; }
+    };
+  }
+})();
+</script>
+</body>
+</html>
