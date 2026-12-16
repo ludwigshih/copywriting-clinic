@@ -11,3 +11,10 @@
 - 設定步驟見 `supabase/setup.sql`（貼到 Supabase SQL Editor 執行）。
 - 在 `index.html` 內搜尋 `anonKey: ""`，貼上專案的 anon public key 即啟用；留空則維持純離線版。
 - `supabase/cloud.js` 是內嵌腳本的原始碼；`.github/workflows/supabase-keepalive.yml` 每 3 天呼叫一次 `ping()` 避免免費專案被暫停。
+
+## 學生回饋頁（`/feedback/`）
+
+- 手機優先的質性＋量表回饋表單；學生只能「新增」，不能讀取任何回饋（RLS）。
+- 先把 `feedback/setup.sql` 整段貼到 Supabase SQL Editor 執行一次。
+- 老師取得回饋：開 `/feedback/?teacher`，輸入老師密碼（與共筆牆相同）後下載 CSV；或直接在 Supabase 後台 Table Editor 開 `student_feedback` 匯出。
+- `qr/` 內是遊戲與回饋頁的 QR code（含並排投影圖）。
