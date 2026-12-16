@@ -77,19 +77,23 @@
   const COLORS = ["#fff4c2", "#d9f2e3", "#dcebff", "#ffe0e6", "#efe3ff", "#ffe7cc", "#e0f5f5", "#f1f1d6"];
   const colorOf = name => { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
 
+  async function net(url, opts) {
+    try { return await fetch(url, opts); }
+    catch (e) { throw new Error("資料庫暫時沒回應，等一下再按一次"); }
+  }
   async function rpc(fn, args) {
-    const r = await fetch(CFG.url + "/rest/v1/rpc/" + fn, { method: "POST", headers: H, body: JSON.stringify(args) });
+    const r = await net(CFG.url + "/rest/v1/rpc/" + fn, { method: "POST", headers: H, body: JSON.stringify(args) });
     if (!r.ok) throw new Error(fn + " " + r.status + " " + (await r.text()).slice(0, 200));
     return r.json();
   }
   async function listPosts(room) {
     const q = "?select=id,nickname,body,created_at&room=eq." + encodeURIComponent(room) + "&order=id.asc&limit=500";
-    const r = await fetch(CFG.url + "/rest/v1/wall_posts" + q, { headers: H });
+    const r = await net(CFG.url + "/rest/v1/wall_posts" + q, { headers: H });
     if (!r.ok) throw new Error("list " + r.status);
     return r.json();
   }
   async function addPost(room, nickname, body, student_id, real_name) {
-    const r = await fetch(CFG.url + "/rest/v1/wall_posts", { method: "POST", headers: Object.assign({ "Prefer": "return=minimal" }, H), body: JSON.stringify({ room, nickname, body, student_id, real_name }) });
+    const r = await net(CFG.url + "/rest/v1/wall_posts", { method: "POST", headers: Object.assign({ "Prefer": "return=minimal" }, H), body: JSON.stringify({ room, nickname, body, student_id, real_name }) });
     if (!r.ok) throw new Error("add " + r.status + " " + (await r.text()).slice(0, 200));
   }
 
