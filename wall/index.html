@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>課堂共筆牆</title>
+<style>
+  :root { --bg:#eef1f5; --ink:#1f2a37; --muted:#5b6675; --blue:#2d4a6b; --yel:#f2c94c; --red:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--blue); color:#fff; padding:14px 20px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:22px; font-weight:700; flex:1 1 320px; line-height:1.35; }
+  header .meta { font-size:14px; opacity:.85; }
+  .wrap { max-width:1400px; margin:0 auto; padding:16px; }
+  .panel { background:#fff; border-radius:14px; padding:18px; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:16px; }
+  .panel h2 { margin:0 0 12px; font-size:18px; }
+  label { display:block; font-size:14px; color:var(--muted); margin:10px 0 4px; }
+  input, textarea { width:100%; font:inherit; font-size:17px; padding:10px 12px; border:1px solid #c9d1db; border-radius:10px; background:#fff; }
+  textarea { min-height:90px; resize:vertical; }
+  button { font:inherit; font-size:16px; border:0; border-radius:10px; padding:10px 18px; cursor:pointer; background:var(--blue); color:#fff; }
+  button.ghost { background:#e3e8ef; color:var(--ink); }
+  button.warn { background:var(--red); }
+  button:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  .hint { font-size:14px; color:var(--muted); }
+  .err { color:var(--red); font-size:15px; min-height:1.2em; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
+  .ids { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .compose { display:grid; grid-template-columns:1fr auto; gap:10px; align-items:end; margin-top:6px; }
+  @media (max-width:700px) { .compose, .ids { grid-template-columns:1fr; } }
+  table.list { border-collapse:collapse; width:100%; margin-top:12px; font-size:15px; }
+  table.list th, table.list td { border-bottom:1px solid #e3e8ef; padding:6px 8px; text-align:left; }
+  .count { font-size:14px; color:var(--muted); margin:4px 2px 10px; }
+  .wall { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px; }
+  body.teacher .wall { grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); }
+  .card { position:relative; border-radius:14px; padding:14px 16px 12px; cursor:pointer; box-shadow:0 1px 3px rgba(0,0,0,.12); transition:transform .12s; word-break:break-word; }
+  .card:hover { transform:translateY(-2px); }
+  .card .who { font-size:14px; font-weight:700; opacity:.75; margin-bottom:6px; }
+  .card .txt { font-size:18px; line-height:1.5; white-space:pre-wrap; }
+  body.teacher .card .txt { font-size:22px; }
+  .card.new { animation:pop .6s ease; }
+  @keyframes pop { 0% { transform:scale(.85); opacity:0; } 100% { transform:scale(1); opacity:1; } }
+  .card .x { position:absolute; top:6px; right:8px; display:none; background:rgba(0,0,0,.15); color:#000; border-radius:8px; padding:2px 8px; font-size:14px; }
+  body.canhide .card .x { display:block; }
+  .qrbox { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  .qrbox svg { width:150px; height:150px; background:#fff; border-radius:8px; }
+  .qrbox .link { font-size:20px; font-weight:700; word-break:break-all; }
+  .overlay { position:fixed; inset:0; background:rgba(20,28,40,.92); display:none; align-items:center; justify-content:center; z-index:10; padding:4vh 5vw; }
+  .overlay.on { display:flex; }
+  .big { border-radius:24px; padding:5vh 5vw; max-width:1100px; width:100%; max-height:88vh; overflow:auto; }
+  .big .who { font-size:clamp(20px,3vw,34px); font-weight:700; opacity:.75; margin-bottom:2vh; }
+  .big .txt { font-size:clamp(30px,5.5vw,72px); line-height:1.4; white-space:pre-wrap; word-break:break-word; }
+  .nav { position:fixed; bottom:3vh; left:0; right:0; text-align:center; color:#fff; font-size:16px; z-index:11; display:none; }
+  .overlay.on + .nav { display:block; }
+  .nav button { margin:0 6px; }
+  .empty { padding:30px; text-align:center; color:var(--muted); font-size:18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">課堂共筆牆</h1>
+  <div class="meta" id="meta"></div>
+</header>
+<div class="wrap" id="app"></div>
+<div class="overlay" id="ov"><div class="big" id="big"><div class="who"></div><div class="txt"></div></div></div>
+<div class="nav" id="nav"><button class="ghost" id="prev">← 上一則</button><span id="pos"></span><button class="ghost" id="next">下一則 →</button><button class="ghost" id="close">關閉（Esc）</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+(function () {
+  // 和 CUTe 文案醫院共用的 Supabase 專案；publishable key 本來就是公開的，安全性靠資料表的 RLS
+  const CFG = { url: "https://zuhazupijaqueiqgjhij.supabase.co", key: "sb_publishable_IyqG2dx7D6yPRIqD21VOPw_IOhuCQTL" };
+  const H = { "apikey": CFG.key, "Content-Type": "application/json" };
+  const POLL_MS = 3000;
+  const $ = (s, el) => (el || document).querySelector(s);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const COLORS = ["#fff4c2", "#d9f2e3", "#dcebff", "#ffe0e6", "#efe3ff", "#ffe7cc", "#e0f5f5", "#f1f1d6"];
+  const colorOf = name => { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
+
+  async function rpc(fn, args) {
+    const r = await fetch(CFG.url + "/rest/v1/rpc/" + fn, { method: "POST", headers: H, body: JSON.stringify(args) });
+    if (!r.ok) throw new Error(fn + " " + r.status + " " + (await r.text()).slice(0, 200));
+    return r.json();
+  }
+  async function listPosts(room) {
+    const q = "?select=id,nickname,body,created_at&room=eq." + encodeURIComponent(room) + "&order=id.asc&limit=500";
+    const r = await fetch(CFG.url + "/rest/v1/wall_posts" + q, { headers: H });
+    if (!r.ok) throw new Error("list " + r.status);
+    return r.json();
+  }
+  async function addPost(room, nickname, body, student_id, real_name) {
+    const r = await fetch(CFG.url + "/rest/v1/wall_posts", { method: "POST", headers: Object.assign({ "Prefer": "return=minimal" }, H), body: JSON.stringify({ room, nickname, body, student_id, real_name }) });
+    if (!r.ok) throw new Error("add " + r.status + " " + (await r.text()).slice(0, 200));
+  }
+
+  const P = new URLSearchParams(location.search);
+  const ROOM = (P.get("r") || "").trim();
+  const TEACHER = P.get("t") === "1";
+  const base = location.origin + location.pathname;
+  const studentLink = room => base + "?r=" + encodeURIComponent(room);
+  const teacherLink = room => studentLink(room) + "&t=1";
+
+  if (!ROOM) return home();
+  room();
+
+  // ───────── 首頁：開新牆 / 進入牆 ─────────
+  function home() {
+    $("#app").innerHTML = `
+      <div class="grid2">
+        <div class="panel">
+          <h2>老師：開一面新牆</h2>
+          <label>牆的代碼（英文或數字，2–20 字，例如 c1-1）</label><input id="nRoom" maxlength="20" placeholder="c1-1">
+          <label>題目（會顯示在牆上方）</label><input id="nQ" maxlength="120" placeholder="讓你滑走的三個原因">
+          <label>課程與學期（同一門課填一樣的，匯出時用來分組，例如 社群創意短片-115上）</label><input id="nCourse" maxlength="40">
+          <label>老師密碼（至少 4 字；第一次開牆時設定，之後每面牆共用）</label><input id="nPin" type="password" maxlength="40">
+          <div class="row"><button id="create">開牆</button><span class="err" id="cErr"></span></div>
+          <div id="made"></div>
+        </div>
+        <div class="panel">
+          <h2>進入一面牆</h2>
+          <label>牆的代碼</label><input id="gRoom" maxlength="20">
+          <div class="row"><button id="go">進入</button></div>
+          <p class="hint">同學掃老師畫面上的 QR code，或輸入代碼就能進來。不用註冊，也不用登入。</p>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>老師後台：紀錄與匯出</h2>
+        <div class="row" style="margin-top:0"><input id="aPin" type="password" placeholder="老師密碼" style="max-width:240px"><button id="aGo">打開</button><span class="err" id="aErr"></span></div>
+        <div id="admin"></div>
+      </div>`;
+    $("#go").onclick = () => { const r = $("#gRoom").value.trim(); if (r) location.href = studentLink(r); };
+    $("#nPin").value = sessionStorage.getItem("wallpin") || "";
+    $("#aPin").value = sessionStorage.getItem("wallpin") || "";
+    $("#aGo").onclick = () => admin($("#aPin").value);
+    $("#create").onclick = async () => {
+      const room = $("#nRoom").value.trim(), q = $("#nQ").value.trim(), pin = $("#nPin").value, course = $("#nCourse").value.trim();
+      const e = $("#cErr"); e.textContent = "";
+      if (!/^[A-Za-z0-9_-]{2,20}$/.test(room)) return e.textContent = "代碼只能用英文、數字、- 或 _，2 到 20 字。";
+      if (pin.length < 4) return e.textContent = "老師密碼至少 4 字。";
+      $("#create").disabled = true;
+      try {
+        const res = await rpc("wall_create", { p_pin: pin, p_room: room, p_question: q, p_course: course });
+        if (res === "taken") { e.textContent = "這個代碼已經有人用了，換一個。"; return; }
+        if (res !== "ok") { e.textContent = "老師密碼不對。"; return; }
+        sessionStorage.setItem("wallpin", pin);
+        $("#made").innerHTML = `<p>開好了。</p>
+          <p class="hint">老師投影用：<br><a href="${esc(teacherLink(room))}">${esc(teacherLink(room))}</a></p>
+          <p class="hint">同學用：<br><a href="${esc(studentLink(room))}">${esc(studentLink(room))}</a></p>
+          <div class="row"><button id="open">打開投影畫面</button></div>`;
+        $("#open").onclick = () => location.href = teacherLink(room);
+      } catch (err) { e.textContent = "開牆失敗：" + err.message; }
+      finally { $("#create").disabled = false; }
+    };
+  }
+
+  // ───────── 老師後台 ─────────
+  async function admin(pin) {
+    const e = $("#aErr"), box = $("#admin"); e.textContent = ""; box.innerHTML = "";
+    let walls;
+    try { if (!(await rpc("wall_check_pin", { p_pin: pin }))) return e.textContent = "密碼不對。"; walls = await rpc("wall_list", { p_pin: pin }); }
+    catch (err) { return e.textContent = "連不上資料庫：" + err.message; }
+    sessionStorage.setItem("wallpin", pin);
+    const courses = [...new Set(walls.map(w => w.course))];
+    box.innerHTML = `
+      <div class="row"><label style="margin:0">匯出哪一門課</label>
+        <select id="aCourse" style="font-size:16px;padding:8px;border-radius:8px">
+          <option value="">全部</option>${courses.map(c => `<option value="${esc(c)}">${esc(c || "（沒填課程）")}</option>`).join("")}</select>
+        <button id="aDetail">下載發言明細</button><button id="aStats" class="ghost">下載每位同學的統計</button></div>
+      <p class="hint">下載的是 CSV 檔，用 Excel 或 Google 試算表打開。明細裡留了一欄「分數」給你填。被隱藏的發言也會列出來，另外標記。</p>
+      <table class="list"><tr><th>課程</th><th>牆</th><th>題目</th><th>則數</th><th></th></tr>
+      ${walls.map(w => `<tr><td>${esc(w.course)}</td><td>${esc(w.room)}</td><td>${esc(w.question)}</td><td>${w.posts}</td>
+        <td><a href="${esc(teacherLink(w.room))}">投影畫面</a></td></tr>`).join("") || `<tr><td colspan="5">還沒有開過牆。</td></tr>`}</table>`;
+    const fmt = t => { const d = new Date(t); const z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+    const csv = rows => "﻿" + rows.map(r => r.map(v => { v = v == null ? "" : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",")).join("\r\n");
+    const download = (name, text) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); };
+    const getRows = async () => rpc("wall_export", { p_pin: pin, p_course: $("#aCourse").value });
+    const stamp = () => fmt(Date.now()).replace(/[-: ]/g, "").slice(0, 8);
+    const label = () => $("#aCourse").value || "全部";
+    $("#aDetail").onclick = async () => {
+      try {
+        const rows = await getRows();
+        download(`共筆牆_發言明細_${label()}_${stamp()}.csv`, csv([["課程", "牆", "題目", "學號", "姓名", "暱稱", "內容", "時間", "被隱藏", "分數"],
+          ...rows.map(r => [r.course, r.room, r.question, r.student_id, r.real_name, r.nickname, r.body, fmt(r.created_at), r.hidden ? "是" : "", ""])]));
+      } catch (err) { e.textContent = "匯出失敗：" + err.message; }
+    };
+    $("#aStats").onclick = async () => {
+      try {
+        const rows = (await getRows()).filter(r => !r.hidden);
+        const c = $("#aCourse").value;
+        const rooms = walls.filter(w => !c || w.course === c).map(w => w.room);
+        const by = new Map();
+        for (const r of rows) {
+          const k = r.student_id;
+          if (!by.has(k)) by.set(k, { id: r.student_id, name: r.real_name, n: {}, total: 0 });
+          const s = by.get(k); s.n[r.room] = (s.n[r.room] || 0) + 1; s.total++;
+        }
+        const list = [...by.values()].sort((a, b) => a.id.localeCompare(b.id));
+        download(`共筆牆_每位同學統計_${label()}_${stamp()}.csv`, csv([["學號", "姓名", ...rooms, "總則數", "參與幾面牆", "全部牆數"],
+          ...list.map(s => [s.id, s.name, ...rooms.map(r => s.n[r] || 0), s.total, Object.keys(s.n).length, rooms.length])]));
+      } catch (err) { e.textContent = "匯出失敗：" + err.message; }
+    };
+  }
+
+  // ───────── 牆 ─────────
+  async function room() {
+    if (TEACHER) document.body.classList.add("teacher");
+    let posts = [], seen = new Set(), first = true, idx = -1, pin = sessionStorage.getItem("wallpin") || "";
+    $("#meta").textContent = "牆：" + ROOM;
+    $("#app").innerHTML = `
+      ${TEACHER ? `<div class="panel"><div class="qrbox"><div id="qr"></div>
+         <div><div class="hint">同學掃 QR code 或打開這個網址</div><div class="link">${esc(studentLink(ROOM))}</div>
+         <div class="row"><button class="ghost" id="show">從第一則開始放大</button>
+           <button class="ghost" id="unlock">${pin ? "已登入老師" : "輸入老師密碼"}</button>
+           <button class="ghost" id="editQ">改題目</button>
+           <button class="warn" id="clear">清空這面牆</button></div>
+         <div class="err" id="tErr"></div></div></div></div>`
+      : `<div class="panel"><div class="ids">
+           <div><label>學號</label><input id="sid" maxlength="20"></div>
+           <div><label>姓名</label><input id="rname" maxlength="20"></div>
+           <div><label>暱稱（牆上顯示這個）</label><input id="nick" maxlength="16"></div></div>
+         <p class="hint" style="margin:6px 0 0">學號和姓名只有老師看得到，牆上只顯示暱稱。填一次，下次會記住。</p>
+         <div class="compose">
+           <div><label>想說的話（最多 200 字）</label><textarea id="body" maxlength="200"></textarea></div>
+           <div><button id="send">送出</button></div></div>
+         <div class="err" id="sErr"></div></div>`}
+      <div class="count" id="count"></div>
+      <div class="wall" id="wall"></div>`;
+
+    try {
+      const info = await rpc("wall_info", { p_room: ROOM });
+      if (!info.length) { $("#app").innerHTML = `<div class="panel empty">找不到「${esc(ROOM)}」這面牆，請確認代碼。<div class="row" style="justify-content:center"><button onclick="location.href='${esc(base)}'">回首頁</button></div></div>`; return; }
+      $("#title").textContent = info[0].question || "課堂共筆牆";
+      document.title = ($("#title").textContent) + "｜課堂共筆牆";
+    } catch (err) { $("#app").innerHTML = `<div class="panel empty">連不上資料庫：${esc(err.message)}</div>`; return; }
+
+    if (TEACHER) {
+      try { const q = qrcode(0, "M"); q.addData(studentLink(ROOM)); q.make(); $("#qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (e) { $("#qr").textContent = ""; }
+      const tErr = $("#tErr");
+      const askPin = async () => {
+        const p = prompt("老師密碼");
+        if (!p) return false;
+        const ok = await rpc("wall_check_pin", { p_pin: p });
+        if (!ok) { tErr.textContent = "密碼不對。"; return false; }
+        pin = p; sessionStorage.setItem("wallpin", p); tErr.textContent = "";
+        $("#unlock").textContent = "已登入老師"; document.body.classList.add("canhide"); return true;
+      };
+      if (pin) document.body.classList.add("canhide");
+      $("#unlock").onclick = askPin;
+      $("#show").onclick = () => posts.length && open(0);
+      $("#editQ").onclick = async () => {
+        if (!pin && !(await askPin())) return;
+        const q = prompt("新的題目", $("#title").textContent);
+        if (q === null) return;
+        if (await rpc("wall_set_question", { p_pin: pin, p_room: ROOM, p_question: q.trim() })) $("#title").textContent = q.trim() || "課堂共筆牆";
+        else tErr.textContent = "改題目失敗。";
+      };
+      $("#clear").onclick = async () => {
+        if (!pin && !(await askPin())) return;
+        if (!confirm("把這面牆的發言全部收起來？同學的畫面也會一起清空。")) return;
+        if (await rpc("wall_clear", { p_pin: pin, p_room: ROOM })) refresh(); else tErr.textContent = "清空失敗。";
+      };
+    } else {
+      const nick = $("#nick"), body = $("#body"), sErr = $("#sErr"), sid = $("#sid"), rname = $("#rname");
+      nick.value = localStorage.getItem("wallnick") || "";
+      sid.value = localStorage.getItem("wallsid") || "";
+      rname.value = localStorage.getItem("wallname") || "";
+      const send = async () => {
+        const n = nick.value.trim(), b = body.value.trim(), id = sid.value.trim(), rn = rname.value.trim();
+        sErr.textContent = "";
+        if (!id || !rn) return sErr.textContent = "先填學號和姓名。";
+        if (!n) return sErr.textContent = "先填暱稱。";
+        if (!b) return sErr.textContent = "還沒寫內容。";
+        $("#send").disabled = true;
+        try { await addPost(ROOM, n, b, id, rn); localStorage.setItem("wallnick", n); localStorage.setItem("wallsid", id); localStorage.setItem("wallname", rn); body.value = ""; body.focus(); refresh(); }
+        catch (err) { sErr.textContent = "送出失敗，再按一次：" + err.message; }
+        finally { $("#send").disabled = false; }
+      };
+      $("#send").onclick = send;
+      body.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send(); });
+    }
+
+    const wall = $("#wall");
+    wall.addEventListener("click", async e => {
+      const card = e.target.closest(".card"); if (!card) return;
+      const id = Number(card.dataset.id);
+      if (e.target.classList.contains("x")) {
+        if (!confirm("隱藏這則發言？")) return;
+        if (await rpc("wall_hide", { p_pin: pin, p_room: ROOM, p_id: id })) refresh();
+        return;
+      }
+      open(posts.findIndex(p => p.id === id));
+    });
+
+    function render() {
+      $("#count").textContent = posts.length ? `共 ${posts.length} 則，點一張卡片就放大` : "";
+      if (!posts.length) { wall.innerHTML = `<div class="empty">還沒有人發言。</div>`; return; }
+      const ids = new Set(posts.map(p => p.id));
+      [...wall.querySelectorAll(".card")].forEach(c => { if (!ids.has(Number(c.dataset.id))) c.remove(); });
+      $(".empty", wall) && $(".empty", wall).remove();
+      for (const p of posts) {
+        if (wall.querySelector(`.card[data-id="${p.id}"]`)) continue;
+        const d = document.createElement("div");
+        d.className = "card" + (first ? "" : " new"); d.dataset.id = p.id; d.style.background = colorOf(p.nickname);
+        d.innerHTML = `<button class="x" title="隱藏">隱藏</button><div class="who">${esc(p.nickname)}</div><div class="txt">${esc(p.body)}</div>`;
+        wall.appendChild(d);
+      }
+      first = false;
+    }
+    async function refresh() {
+      try { posts = await listPosts(ROOM); render(); if (idx >= 0) show(); }
+      catch (e) { $("#count").textContent = "暫時連不上，稍後自動重試。"; }
+    }
+
+    // 放大檢視
+    const ov = $("#ov"), big = $("#big");
+    function open(i) { if (i < 0) return; idx = i; ov.classList.add("on"); show(); }
+    function show() {
+      if (!posts.length) return close();
+      idx = Math.max(0, Math.min(idx, posts.length - 1));
+      const p = posts[idx];
+      big.style.background = colorOf(p.nickname);
+      $(".who", big).textContent = p.nickname; $(".txt", big).textContent = p.body;
+      $("#pos").textContent = ` ${idx + 1} / ${posts.length} `;
+    }
+    function close() { idx = -1; ov.classList.remove("on"); }
+    $("#prev").onclick = () => { idx--; show(); };
+    $("#next").onclick = () => { idx++; show(); };
+    $("#close").onclick = close;
+    ov.addEventListener("click", e => { if (e.target === ov) close(); });
+    document.addEventListener("keydown", e => {
+      if (idx < 0) return;
+      if (e.key === "Escape") close();
+      else if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); idx++; show(); }
+      else if (e.key === "ArrowLeft") { idx--; show(); }
+    });
+
+    refresh();
+    setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS);
+  }
+})();
+</script>
+</body>
+</html>
