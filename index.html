@@ -12333,6 +12333,380 @@ const B = [
 })();
 
 </script>
+<script id="v30-alive">
+/* v30：讓醫院「活」起來——動態、音效、環境音與輕音樂。
+   全部是即時合成（Web Audio）與 CSS／Web Animations，沒有外部音檔，沒有版權問題。
+   不改動任何計分、存檔、前後測資料；自己的設定存在 localStorage "cute_v30"。 */
+(function () {
+  "use strict";
+  const E = HospitalEngine;
+  const KEY = "cute_v30";
+  const mq = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+  let cfg = { calm: false, music: true, haptic: true };
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* 用預設 */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) { /* 忽略 */ } };
+  const calm = () => cfg.calm || mq.matches;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const applyCalm = () => document.documentElement.classList.toggle("v30-calm", calm());
+
+  // ==================== 樣式 ====================
+  const st = document.createElement("style");
+  st.textContent = `
+  #v30fx{position:fixed;inset:0;z-index:90;pointer-events:none;overflow:hidden}
+  .v30-rip{position:fixed;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid rgba(37,99,235,.55);pointer-events:none}
+  .win-pane.v30-on,.win-pane-blue.v30-on{background:#FEF08A!important;box-shadow:0 0 6px 1px rgba(250,204,21,.55)}
+  .win-pane,.win-pane-blue{transition:background-color .7s,box-shadow .7s}
+  @keyframes v30beat{0%,60%,100%{transform:scale(1)}12%{transform:scale(1.14)}24%{transform:scale(1)}36%{transform:scale(1.1)}}
+  .v30-beat{animation:v30beat 1.8s ease-in-out infinite;transform-origin:center}
+  @keyframes v30glow{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}50%{box-shadow:0 0 12px 3px rgba(248,113,113,.85)}}
+  .v30-sign{animation:v30glow 1.6s ease-in-out infinite}
+  @keyframes v30breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.06)}}
+  .v29-art svg,.v30-breathe{animation:v30breathe 3.4s ease-in-out infinite;transform-origin:50% 90%}
+  .v30-track{position:relative;height:38px;width:100%;overflow:hidden;pointer-events:none}
+  .v30-sky{height:46px;margin-bottom:4px}
+  .v30-cloud{position:absolute;top:2px;font-size:22px;opacity:.75;will-change:transform}
+  @keyframes v30drift{from{transform:translateX(-60px)}to{transform:translateX(calc(100vw + 60px))}}
+  .v30-road{border-bottom:3px dashed rgba(100,116,139,.45);margin-top:2px}
+  .v30-amb{position:absolute;bottom:2px;left:0;font-size:26px;will-change:transform;transform:translateX(-80px);display:none}
+  .v30-amb.go{display:block}
+  .v30-amb i{position:absolute;top:-4px;left:10px;width:8px;height:8px;border-radius:50%;background:#EF4444;animation:v30flash .4s steps(2) infinite}
+  @keyframes v30flash{0%{background:#EF4444;box-shadow:0 0 8px 3px #FCA5A5}100%{background:#3B82F6;box-shadow:0 0 8px 3px #93C5FD}}
+  .v30-calm .v30-beat,.v30-calm .v30-sign,.v30-calm .v29-art svg,.v30-calm .v30-breathe,.v30-calm .v30-cloud,.v30-calm .v30-amb i{animation:none!important}
+  .v30-calm .v30-track,.v30-calm .win-pane.v30-on,.v30-calm .win-pane-blue.v30-on{display:none}
+  @media(prefers-reduced-motion:reduce){.v30-beat,.v30-sign,.v29-art svg,.v30-breathe,.v30-cloud,.v30-amb i{animation:none!important}.v30-track{display:none}}
+  `;
+  document.head.appendChild(st);
+  const fx = document.createElement("div"); fx.id = "v30fx"; fx.setAttribute("aria-hidden", "true");
+  document.body.appendChild(fx);
+
+  // ==================== 觸控位置、水波、震動 ====================
+  let lp = { x: innerWidth / 2, y: innerHeight / 2 };
+  const buzz = p => { if (cfg.haptic && !calm() && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) { /* 忽略 */ } } };
+  document.addEventListener("pointerdown", e => {
+    lp = { x: e.clientX, y: e.clientY };
+    if (calm() || !e.target.closest) return;
+    if (!e.target.closest("button,[role=button],a,.floor-row,.journey-step,label")) return;
+    const r = document.createElement("span"); r.className = "v30-rip";
+    r.style.left = lp.x + "px"; r.style.top = lp.y + "px"; fx.appendChild(r);
+    r.animate([{ transform: "scale(.6)", opacity: .9 }, { transform: "scale(4.2)", opacity: 0 }], { duration: 480, easing: "ease-out" }).onfinish = () => r.remove();
+  }, { capture: true, passive: true });
+
+  // ==================== 答對／答錯／通關的畫面回饋 ====================
+  let lastFx = 0;
+  const burst = (n, spread, glyphs) => {
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement("span");
+      s.textContent = pick(glyphs);
+      s.style.cssText = `position:fixed;left:${lp.x}px;top:${lp.y}px;font-size:${rnd(12, 20)}px;color:#F59E0B;font-weight:900`;
+      fx.appendChild(s);
+      const a = Math.random() * Math.PI * 2, d = rnd(spread * .4, spread);
+      s.animate([
+        { transform: "translate(-50%,-50%) scale(.3)", opacity: 1 },
+        { transform: `translate(calc(-50% + ${Math.cos(a) * d}px),calc(-50% + ${Math.sin(a) * d - 18}px)) scale(1.1) rotate(${rnd(-80, 80)}deg)`, opacity: 0 }
+      ], { duration: rnd(600, 950), easing: "cubic-bezier(.2,.8,.3,1)" }).onfinish = () => s.remove();
+    }
+  };
+  const flash = color => {
+    const o = document.createElement("div");
+    o.style.cssText = `position:fixed;inset:0;box-shadow:inset 0 0 70px 14px ${color}`;
+    fx.appendChild(o);
+    o.animate([{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }], { duration: 520, easing: "ease-out" }).onfinish = () => o.remove();
+  };
+  const shake = () => {
+    const el = document.getElementById("roomSheet") || $(".s2-stage") || $(".monitor-card");
+    if (el) el.animate([{ transform: "translateX(0)" }, { transform: "translateX(-7px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-4px)" }, { transform: "translateX(0)" }], { duration: 340, easing: "ease-in-out" });
+  };
+  const visual = kind => {
+    if (calm()) return;
+    const now = Date.now();
+    if (now - lastFx < 350) return;
+    if (kind === "ok") { lastFx = now; burst(7, 52, ["✦", "★", "✧"]); buzz(14); }
+    else if (kind === "win") { lastFx = now; burst(16, 110, ["✦", "★", "✨", "♥"]); buzz([18, 40, 18, 40, 60]); }
+    else if (kind === "bad") { lastFx = now; flash("rgba(244,63,94,.38)"); shake(); buzz([28, 40, 28]); }
+  };
+
+  // ==================== 音效（即時合成；新增蓋章、翻頁、電梯叮、號角、廣播鈴聲） ====================
+  const ctxOn = () => {
+    if (!E.state || !E.state.soundOn) return null;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    const c = E._ac || (E._ac = new AC());
+    if (c.state === "suspended") c.resume().catch(() => {});
+    return c;
+  };
+  let nbuf = null;
+  const noiseBuf = c => {
+    if (!nbuf || nbuf.sampleRate !== c.sampleRate) {
+      nbuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
+      const d = nbuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return nbuf;
+  };
+  // 一個音：起音很快、指數衰減；bell=true 會疊一個泛音，像木琴／鈴
+  const note = (c, dest, o) => {
+    const t0 = c.currentTime + (o.t || 0), d = o.d || .2, v = o.v == null ? .12 : o.v;
+    const mk = (f, vol, type) => {
+      const osc = c.createOscillator(), g = c.createGain();
+      osc.type = type || o.type || "sine";
+      osc.frequency.setValueAtTime(f, t0);
+      if (o.slide && o.slide !== 1) osc.frequency.exponentialRampToValueAtTime(f * o.slide, t0 + d);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + (o.a || .008));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+      osc.connect(g); g.connect(dest);
+      osc.start(t0); osc.stop(t0 + d + .04);
+    };
+    mk(o.f, v);
+    if (o.bell) mk(o.f * 2.76, v * .22, "sine");
+  };
+  const puff = (c, dest, o) => {
+    const t0 = c.currentTime + (o.t || 0), d = o.d || .12;
+    const src = c.createBufferSource(); src.buffer = noiseBuf(c);
+    const fl = c.createBiquadFilter(); fl.type = o.type || "lowpass"; fl.Q.value = o.q || 1;
+    fl.frequency.setValueAtTime(o.f || 800, t0);
+    if (o.to) fl.frequency.exponentialRampToValueAtTime(o.to, t0 + d);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(o.v || .1, t0 + (o.a || .01));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+    src.connect(fl); fl.connect(g); g.connect(dest);
+    src.start(t0); src.stop(t0 + d + .05);
+  };
+  const SFX = {
+    click: c => { note(c, c.destination, { f: 520, slide: 1.5, d: .07, v: .07, type: "triangle" }); },
+    pop: c => { note(c, c.destination, { f: 330, slide: 2, d: .09, v: .08 }); },
+    ok: c => { note(c, c.destination, { f: 880, d: .3, v: .12, bell: 1 }); note(c, c.destination, { f: 1318, t: .09, d: .42, v: .12, bell: 1 }); },
+    bad: c => { note(c, c.destination, { f: 196, slide: .75, d: .24, v: .13, type: "triangle" }); puff(c, c.destination, { f: 500, d: .1, v: .05 }); },
+    win: c => { [523, 659, 784, 1047].forEach((f, i) => note(c, c.destination, { f, t: i * .11, d: .5, v: .11, bell: 1 })); [2093, 2637, 3136].forEach((f, i) => note(c, c.destination, { f, t: .45 + i * .07, d: .3, v: .03 })); },
+    stamp: c => { puff(c, c.destination, { f: 420, d: .12, v: .3, a: .004 }); note(c, c.destination, { f: 110, slide: .45, d: .2, v: .32, a: .004 }); },
+    page: c => { puff(c, c.destination, { type: "bandpass", f: 1100, to: 3200, q: .8, d: .2, v: .06, a: .05 }); },
+    ding: c => { note(c, c.destination, { f: 1175, d: 1, v: .1, bell: 1 }); note(c, c.destination, { f: 880, t: .32, d: 1.2, v: .1, bell: 1 }); },
+    fanfare: c => { [[523, 0], [659, .14], [784, .28], [1047, .42]].forEach(([f, t]) => { note(c, c.destination, { f, t, d: .32, v: .07, type: "triangle" }); note(c, c.destination, { f: f * 2, t, d: .3, v: .04, type: "square" }); }); [523, 659, 784, 1047].forEach(f => note(c, c.destination, { f, t: .62, d: .9, v: .05, type: "triangle" })); },
+    chime: c => { [[784, 0], [659, .42], [523, .84]].forEach(([f, t]) => note(c, c.destination, { f, t, d: 1.1, v: .06, bell: 1 })); },
+    sparkle: c => { for (let i = 0; i < 4; i++) note(c, c.destination, { f: rnd(2000, 3500), t: i * .06, d: .14, v: .04 }); }
+  };
+  const _sfx = E.sfx;
+  E.sfx = function (kind) {
+    visual(kind);
+    if (!SFX[kind]) return _sfx.apply(this, arguments);   // call / warn / info 沿用原本的音效
+    try { const c = ctxOn(); if (c) SFX[kind](c); } catch (e) { /* 音效失敗不影響遊戲 */ }
+  };
+
+  // ---- 事件掛鉤：進樓層「叮」、換頁翻頁聲、結案號角＋蓋章 ----
+  let lastTab = null, lastFloor = null;
+  const _enter = E.enterFloor;
+  E.enterFloor = function (n) {
+    const r = _enter.apply(this, arguments);
+    if (this.state.currentTab === "floor" && this.state.activeFloor === n) this.sfx("ding");
+    return r;
+  };
+  const _tab = E.switchTab;
+  E.switchTab = function () { this.sfx("page"); return _tab.apply(this, arguments); };
+  const _exp = E.toggleExpandFloor;
+  E.toggleExpandFloor = function () { this.sfx("pop"); return _exp.apply(this, arguments); };
+  const _dis = E.showDischarge;
+  E.showDischarge = function () {
+    const r = _dis.apply(this, arguments);
+    setTimeout(() => { E.sfx("fanfare"); }, 250);
+    setTimeout(() => { E.sfx("stamp"); lp = { x: innerWidth / 2, y: innerHeight * .4 }; visual("win"); }, 900);
+    return r;
+  };
+  const _bp = E.renderEquipmentBlueprintSVG;
+  E.renderEquipmentBlueprintSVG = function (n) {
+    const anim = this._s2Stamp === n;
+    const r = _bp.apply(this, arguments);
+    if (anim) setTimeout(() => E.sfx("stamp"), 380);
+    return r;
+  };
+
+  // ==================== 環境音景＋輕音樂（只在沒有第二關場景音時播放） ====================
+  const A = { on: false, nodes: [], timers: [], bus: null, music: null, beat: 0 };
+  const stopA = () => {
+    A.timers.forEach(clearTimeout); A.timers = [];
+    const c = E._ac, bus = A.bus, nodes = A.nodes;
+    A.nodes = []; A.bus = null; A.on = false;
+    if (c && bus) { try { bus.gain.cancelScheduledValues(c.currentTime); bus.gain.setTargetAtTime(0.0001, c.currentTime, .12); } catch (e) { /* 忽略 */ } }
+    setTimeout(() => { nodes.forEach(n => { try { n.stop(); } catch (e) { /* 已停 */ } }); if (bus) { try { bus.disconnect(); } catch (e) { /* 忽略 */ } } }, 500);
+  };
+  const CH = [[261.6, 329.6, 392, 523.3, 587.3], [220, 261.6, 329.6, 440, 523.3], [174.6, 220, 261.6, 349.2, 440], [196, 246.9, 293.7, 392, 493.9]];
+  const startA = () => {
+    const c = ctxOn(); if (!c) return;
+    stopA();
+    A.on = true;
+    const bus = c.createGain(); bus.gain.setValueAtTime(0.0001, c.currentTime); bus.gain.linearRampToValueAtTime(.9, c.currentTime + 2);
+    bus.connect(c.destination); A.bus = bus;
+    const alive = () => A.on && A.bus === bus;
+    const loop = (fn, ms) => { const go = () => { if (!alive()) return; fn(); A.timers.push(setTimeout(go, ms())); }; A.timers.push(setTimeout(go, ms())); };
+    // 空調低鳴
+    const hum = c.createBufferSource(); hum.buffer = noiseBuf(c); hum.loop = true;
+    const lf = c.createBiquadFilter(); lf.type = "lowpass"; lf.frequency.value = 240;
+    const hg = c.createGain(); hg.gain.value = .02;
+    hum.connect(lf); lf.connect(hg); hg.connect(bus); hum.start(); A.nodes.push(hum);
+    // 遠處的廣播鈴聲、監視器、推車
+    loop(() => { for (let i = 0; i < 3; i++) note(c, bus, { f: [784, 659, 523][i], t: i * .42, d: 1.1, v: .035, bell: 1 }); }, () => rnd(40000, 80000));
+    loop(() => note(c, bus, { f: 1000, d: .08, v: .008 }), () => rnd(2400, 5200));
+    loop(() => puff(c, bus, { f: 700, to: 300, d: 2.2, v: .02, a: .4 }), () => rnd(25000, 50000));
+    // 輕音樂：C 大調五聲音階的音樂盒，慢慢走和弦 C → Am → F → G
+    if (cfg.music && !calm()) {
+      const mg = c.createGain(); mg.gain.value = .75; mg.connect(bus);
+      let beat = 0, prev = 2;
+      const step = () => {
+        if (!alive()) return;
+        const ch = CH[Math.floor(beat / 8) % 4], i8 = beat % 8;
+        if (i8 === 0) { note(c, mg, { f: ch[0] / 2, d: 3.2, v: .05, a: .05 }); note(c, mg, { f: ch[2] / 2, d: 3.2, v: .03, a: .08, type: "triangle" }); }
+        if (Math.random() < .78) {
+          prev = Math.max(0, Math.min(ch.length - 1, prev + pick([-2, -1, -1, 0, 1, 1, 2])));
+          note(c, mg, { f: ch[prev] * (i8 % 4 === 0 ? 2 : 1), d: .9, v: .04, bell: 1 });
+        }
+        beat++;
+        A.timers.push(setTimeout(step, 430));
+      };
+      step();
+    }
+  };
+  let gesture = false;
+  const wantA = () => !!(gesture && E.state && E.state.soundOn && E.state.s2Ambient && !document.hidden && !$(".s2-stage[data-mech]"));
+  const syncA = () => {
+    const w = wantA();
+    if (w && !A.on) startA();
+    else if (!w && A.on) stopA();
+    if (w && E._ac && E._ac.state === "suspended") E._ac.resume().catch(() => {});
+  };
+  document.addEventListener("visibilitychange", () => { try { syncA(); } catch (e) { /* 忽略 */ } });
+  document.addEventListener("pointerdown", () => { gesture = true; try { syncA(); } catch (e) { /* 忽略 */ } }, { passive: true });
+
+  // ==================== 大樓動態：亮燈、雲、救護車 ====================
+  let winTimer = null, ambTimer = null;
+  const lightWindows = () => {
+    clearInterval(winTimer);
+    const panes = [...document.querySelectorAll(".floor-row .win-pane")];
+    if (!panes.length) return;
+    panes.filter(() => Math.random() < .22).forEach(p => p.classList.add("v30-on"));
+    winTimer = setInterval(() => {
+      if (document.hidden || calm()) return;
+      const p = pick(panes); if (p && p.isConnected) p.classList.toggle("v30-on");
+    }, 1400);
+  };
+  const scenery = () => {
+    const door = $(".emergency-door"); if (!door || $(".v30-road")) return;
+    const base = door.closest(".rounded-b-xl");
+    const host = base && base.parentElement; if (!host) return;
+    // 天空：緩緩飄過的雲
+    const sky = document.createElement("div"); sky.className = "v30-track v30-sky";
+    [["☁️", 0, 38], ["⛅", 12, 52], ["☁️", 22, 44]].forEach(([g, top, sec], i) => {
+      const s = document.createElement("span"); s.className = "v30-cloud"; s.textContent = g; s.style.top = top + "px";
+      s.style.animation = `v30drift ${sec}s linear infinite`; s.style.animationDelay = `-${i * 14}s`; sky.appendChild(s);
+    });
+    host.insertBefore(sky, host.firstChild);
+    // 路面：救護車偶爾駛過
+    const road = document.createElement("div"); road.className = "v30-track v30-road";
+    const amb = document.createElement("span"); amb.className = "v30-amb"; amb.innerHTML = "🚑<i></i>";
+    road.appendChild(amb); base.after(road);
+    clearTimeout(ambTimer);
+    const drive = () => {
+      if (!road.isConnected) return;
+      if (!calm() && !document.hidden) {
+        amb.classList.add("go");
+        const w = road.clientWidth + 120;
+        amb.animate([{ transform: "translateX(-80px) scaleX(-1)" }, { transform: `translateX(${w}px) scaleX(-1)` }], { duration: 6500, easing: "linear" }).onfinish = () => amb.classList.remove("go");
+        if (wantA()) { const c = ctxOn(); if (c) for (let i = 0; i < 6; i++) note(c, c.destination, { f: i % 2 ? 640 : 880, t: i * .5, d: .48, v: .018, type: "triangle" }); }
+      }
+      ambTimer = setTimeout(drive, rnd(14000, 24000));
+    };
+    ambTimer = setTimeout(drive, 2500);
+  };
+
+  // ==================== 畫面更新後的動態：轉場、依序滑入、數字滾動、進度條 ====================
+  const countUp = root => {
+    root.querySelectorAll("*").forEach(el => {
+      if (el.children.length || el.dataset.v30n) return;
+      const t = el.textContent.trim();
+      if (!/^\d{1,3}$/.test(t)) return;
+      const fs = parseFloat(getComputedStyle(el).fontSize);
+      if (fs < 20) return;
+      const target = +t; if (target < 2) return;
+      el.dataset.v30n = "1";
+      const t0 = performance.now();
+      const tick = now => {
+        const k = Math.min(1, (now - t0) / 700);
+        el.textContent = k >= 1 ? t : String(Math.round(target * (1 - Math.pow(1 - k, 3))));
+        if (k < 1 && el.isConnected) requestAnimationFrame(tick); else el.textContent = t;
+      };
+      requestAnimationFrame(tick);
+    });
+  };
+  const bars = root => {
+    root.querySelectorAll("[style*='width']").forEach(el => {
+      const w = el.style.width, p = el.parentElement;
+      if (!/%$/.test(w) || !p || p.offsetHeight > 18 || el.offsetHeight > 18 || el.dataset.v30b) return;
+      el.dataset.v30b = "1";
+      el.animate([{ width: "0%" }, { width: w }], { duration: 700, easing: "ease-out" });
+    });
+  };
+  const afterRender = () => {
+    applyCalm();
+    const main = document.getElementById("appMain");
+    const tab = E.state.currentTab, fl = E.state.activeFloor;
+    const changed = tab !== lastTab || (tab === "floor" && fl !== lastFloor);
+    lastTab = tab; lastFloor = fl;
+    // 救護車、雲、亮燈只在大樓頁
+    if ($(".emergency-door")) { try { scenery(); lightWindows(); } catch (e) { /* 忽略 */ } } else { clearInterval(winTimer); clearTimeout(ambTimer); }
+    // 識別證紅十字像心跳
+    const badge = $("[aria-label='修改醫師識別證姓名'] > div:nth-child(2) > div:first-child");
+    if (badge) badge.classList.add("v30-beat");
+    const sign = $(".emergency-door") && $(".emergency-door").closest(".rounded-b-xl") && $(".emergency-door").closest(".rounded-b-xl").querySelector(".bg-\\[\\#DC2626\\]");
+    if (sign) sign.classList.add("v30-sign");
+    if (calm() || !main) return;
+    if (changed) {
+      main.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "ease-out" });
+      main.querySelectorAll(".floor-row").forEach((r, i) => r.animate([{ opacity: 0, transform: "translateX(-14px)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: Math.min(i, 10) * 45, easing: "ease-out", fill: "backwards" }));
+      countUp(main);
+    }
+    bars(main);
+  };
+  const _render = E.renderCurrentView;
+  E.renderCurrentView = function () {
+    const r = _render.apply(this, arguments);
+    try { afterRender(); addMenu(); syncA(); } catch (e) { console.warn("v30", e); }
+    return r;
+  };
+  // 故事卡（掛號單、結案單）彈出時：卡片彈跳＋數字滾動
+  const _show = E.showStory;
+  E.showStory = function () {
+    const r = _show.apply(this, arguments);
+    try {
+      const box = document.getElementById("storyContent");
+      if (box && !calm()) {
+        box.animate([{ opacity: 0, transform: "translateY(18px) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 360, easing: "cubic-bezier(.2,.9,.3,1.2)" });
+        countUp(box);
+      }
+    } catch (e) { /* 忽略 */ }
+    return r;
+  };
+
+  // ==================== 選單：動態／環境音／音樂開關（放在左下角 ⚙ 選單裡） ====================
+  const addMenu = () => {
+    const menu = $("#v28Fab .menu"); if (!menu) return;
+    const defs = [
+      ["v30Motion", () => `✨ 動態與震動：${cfg.calm ? "關" : "開"}`, () => { cfg.calm = !cfg.calm; save(); applyCalm(); if (cfg.calm) { stopA(); syncA(); } E.showToast(cfg.calm ? "✨ 已改成安靜模式（減少動畫）" : "✨ 已開啟動態", "info"); }],
+      ["v30Amb", () => `🎧 醫院環境音：${E.state.soundOn && E.state.s2Ambient ? "開" : "關"}`, () => { if (!E.state.soundOn) { E.showToast("請先開啟右上角的 🔊 音效", "info"); return; } E.s2ToggleAmbient(); }],
+      ["v30Music", () => `🎵 輕音樂：${cfg.music ? "開" : "關"}`, () => { cfg.music = !cfg.music; save(); stopA(); syncA(); E.showToast(cfg.music ? "🎵 已開啟輕音樂" : "🎵 已關閉輕音樂", "info"); }]
+    ];
+    defs.forEach(([id, label, fn]) => {
+      let b = document.getElementById(id);
+      if (!b) { b = document.createElement("button"); b.type = "button"; b.id = id; b.onclick = () => { fn(); addMenu(); }; menu.insertBefore(b, menu.firstChild); }
+      b.textContent = label();
+    });
+  };
+
+  applyCalm();
+  mq.addEventListener && mq.addEventListener("change", applyCalm);
+  try { afterRender(); addMenu(); } catch (e) { /* 忽略 */ }
+})();
+</script>
 <a id="guide-link" href="guide/" target="_blank" rel="noopener" style="position:fixed;right:8px;bottom:8px;z-index:30;background:#2d4a6b;color:#fff;font:700 12px/1 sans-serif;padding:8px 10px;border-radius:999px;text-decoration:none;opacity:.9;box-shadow:0 2px 6px rgba(0,0,0,.25)">📖 說明</a>
 </body>
 </html>
