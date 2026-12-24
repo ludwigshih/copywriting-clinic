@@ -16,7 +16,7 @@
   h2 { font-size:17px; margin:0 0 4px; color:var(--blue); }
   .hint { color:var(--muted); font-size:13.5px; margin:2px 0 10px; }
   label.q { display:block; font-weight:700; margin:16px 0 4px; font-size:15.5px; }
-  textarea, input[type=text], input[type=password] { width:100%; font:inherit; font-size:16px; padding:10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  select, textarea, input[type=text], input[type=password] { width:100%; font:inherit; font-size:16px; padding:10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
   textarea { min-height:92px; resize:vertical; }
   .cnt { text-align:right; font-size:12px; color:var(--muted); }
   .lk { padding:10px 0; border-bottom:1px dashed var(--line); }
@@ -71,6 +71,8 @@
     <input type="text" id="course" maxlength="40" placeholder="例：視傳系創意溝通與文案寫作">
     <label class="q" for="nick">暱稱（可留空，完全匿名）</label>
     <input type="text" id="nick" maxlength="16" placeholder="不用真名">
+    <label class="q" for="reach">你玩到第幾層？（必填，幫助我們判斷你的回饋是針對哪些內容）</label>
+    <select id="reach"><option value="">請選擇</option><option value="0">還沒開始玩</option><option value="1">1F</option><option value="2">2F</option><option value="3">3F</option><option value="4">4F</option><option value="5">5F</option><option value="6">6F</option><option value="7">7F</option><option value="8">8F</option><option value="9">9F</option><option value="10">10F</option></select>
   </section>
 
   <section>
@@ -139,6 +141,7 @@
   const DRAFT = "cute_feedback_draft_v1", SENT = "cute_feedback_sent_v1";
   const collect = () => {
     const likert = {}; LIKERT.forEach(([k]) => { const c = document.querySelector(`input[name=${k}]:checked`); if (c) likert[k] = +c.value; });
+    const rf = $("#reach").value; if (rf !== "") likert.reached_floor = +rf;
     const o = { course: $("#course").value.trim(), nickname: $("#nick").value.trim(), consent: $("#consent").checked, likert,
       helpful_floors: [...document.querySelectorAll("input[name=fl]:checked")].map(x => x.value).join("、"), user_agent: navigator.userAgent.slice(0, 200) };
     OPEN.forEach(([k]) => o[k] = $("#" + k).value.trim());
@@ -151,10 +154,12 @@
     if (d) {
       $("#course").value = d.course || ""; $("#nick").value = d.nickname || "";
       OPEN.forEach(([k]) => $("#" + k).value = d[k] || "");
+      if (d.likert && d.likert.reached_floor !== undefined) $("#reach").value = String(d.likert.reached_floor);
       Object.entries(d.likert || {}).forEach(([k, v]) => { const r = document.querySelector(`input[name=${k}][value="${v}"]`); if (r) r.checked = true; });
       (d.helpful_floors || "").split("、").forEach(f => { const c = document.querySelector(`input[name=fl][value="${f}"]`); if (c) c.checked = true; });
     }
   } catch (e) {}
+  try { const qf = new URLSearchParams(location.search).get("f"); if (qf && /^(10|[0-9])$/.test(qf) && !$("#reach").value) $("#reach").value = qf; } catch (e) {}
   $("#form").addEventListener("input", saveDraft);
 
   $("#form").addEventListener("submit", async ev => {
@@ -163,7 +168,8 @@
     if ($("#website").value) return;                                   // 機器人陷阱
     const o = collect();
     if (!o.consent) return err.textContent = "請先勾選上方的研究使用說明。";
-    if (Object.keys(o.likert).length < LIKERT.length) return err.textContent = "第一部分還有題目沒選（共 " + LIKERT.length + " 題）。";
+    if (o.likert.reached_floor === undefined) return err.textContent = "請先選擇你玩到第幾層。";
+        if (LIKERT.filter(([k]) => o.likert[k] !== undefined).length < LIKERT.length) return err.textContent = "第一部分還有題目沒選（共 " + LIKERT.length + " 題）。";
     if ((o.q_gain + o.q_skill + o.q_mechanic).length < 20) return err.textContent = "請至少用幾句話回答第 1–3 題，越具體越有幫助。";
     if (localStorage.getItem(SENT) && !confirm("這個裝置已經送出過回饋了，要再送一份嗎？")) return;
     btn.disabled = true; btn.textContent = "送出中…";
@@ -195,8 +201,8 @@
         const rows = await r.json();
         if (!rows.length) return e.textContent = "目前沒有資料（或密碼不對）。";
         const lk = LIKERT.map(x => x[0]);
-        const head = ["編號", "時間", "班級", "暱稱", ...LIKERT.map(x => x[1]), "有幫助的樓層", ...OPEN.map(x => x[1]), "裝置"];
-        const body = rows.map(x => [x.id, x.created_at, x.course, x.nickname, ...lk.map(k => (x.likert || {})[k]), x.helpful_floors, ...OPEN.map(([k]) => x[k]), x.user_agent]);
+        const head = ["編號", "時間", "班級", "暱稱", ...LIKERT.map(x => x[1]), "玩到第幾層", "有幫助的樓層", ...OPEN.map(x => x[1]), "裝置"];
+        const body = rows.map(x => [x.id, x.created_at, x.course, x.nickname, ...lk.map(k => (x.likert || {})[k]), (x.likert || {}).reached_floor, x.helpful_floors, ...OPEN.map(([k]) => x[k]), x.user_agent]);
         const avg = lk.map(k => { const v = rows.map(x => (x.likert || {})[k]).filter(Number.isFinite); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(2) : "-"; });
         $("#tout").innerHTML = `<p><b>共 ${rows.length} 份。</b>各題平均（1–5）：</p><table>` + LIKERT.map(([k, t], i) => `<tr><td>${t}</td><td>${avg[i]}</td></tr>`).join("") + `</table><button class="btn2" id="dl">下載 CSV（用 Excel／試算表開啟）</button>`;
         $("#dl").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv([head, ...body])], { type: "text/csv;charset=utf-8" })); a.download = "CUTe學生回饋_" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove(); };
