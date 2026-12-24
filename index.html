@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="CUTe 文案醫院：十層樓、十種醫院情境，邊玩邊學行銷文案寫作。手機與電腦都能玩，不需安裝。" />
+  <meta name="theme-color" content="#2563EB" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="CUTe 文案醫院 · 1F–10F 行銷文案全科實習" />
+  <meta property="og:description" content="進醫院、看診、動手術、開處方：十層樓十種玩法，練習寫出讓人想看的文案。" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563EB'/%3E%3Cpath d='M26 14h12v12h12v12H38v12H26V38H14V26h12z' fill='%23fff'/%3E%3C/svg%3E" />
   <title>CUTe 文案醫院 · 1F–10F 行銷文案全科實習</title>
   <!-- 字型：連得上 Google Fonts 就用 Noto Sans TC；連不上（離線或校園網路擋掉）就直接用系統內建中文字型，不會卡住畫面 -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
@@ -11748,6 +11755,338 @@
   };
   const og = E.closeStory;
   if (og) E.closeStory = function () { const r = og.apply(this, arguments); setTimeout(guide, 250); return r; };
+})();
+</script>
+<script id="v28-award">
+/* ===== v28 學習支援層（加法式：不改題庫、不改計分、不改既有存檔格式；新資料另存 localStorage "cute_v28"） ===== */
+(function () {
+  const E = typeof HospitalEngine !== "undefined" ? HospitalEngine : null, DB = typeof HOSPITAL_CURRICULUM_DB !== "undefined" ? HOSPITAL_CURRICULUM_DB : null;
+  if (!E || !DB) return;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const narrow = () => window.matchMedia && matchMedia("(max-width:640px)").matches;
+  const K = "cute_v28";
+  let S = { hints: {}, hf: {}, elim: {}, badges: {}, streak: 0, best: 0, book: 0, fs: 0, init: 0 };
+  try { Object.assign(S, JSON.parse(localStorage.getItem(K) || "{}")); } catch (e) {}
+  const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} };
+  const floorOf = n => DB.floors.find(f => f.floor === n);
+  const miss = id => { const c = E.state.conceptProgress[id]; return c ? (c.wrongOptions?.length || 0) + (c.misses || 0) : 0; };
+  const solvedN = () => Object.values(E.state.conceptProgress || {}).filter(c => c.solved).length;
+  const missN = () => Object.values(E.state.conceptProgress || {}).reduce((a, c) => a + (c.wrongOptions?.length || 0) + (c.misses || 0), 0);
+  const plain = t => String(t || "").replace(/<[^>]+>/g, "");
+  const firstSent = t => { t = plain(t); const m = t.match(/^[\s\S]*?[。！？!?]/); return m ? m[0] : t; };
+  const reached = () => {
+    let m = 1;
+    DB.floors.forEach(f => {
+      const any = f.concepts.some(q => E.state.conceptProgress[q.id]?.solved) || E.state.practiceProgress[f.floor]?.completed || (E.state.completedFloors || []).includes(f.floor);
+      if (any) m = Math.max(m, f.floor);
+    });
+    return m;
+  };
+  const fbUrl = () => "feedback/?f=" + reached();
+
+  // ---- 樣式 ----
+  const st = document.createElement("style");
+  st.textContent = `
+  #v26Why{display:none!important}
+  .rx-opt{min-height:48px}
+  button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #2563EB;outline-offset:2px}
+  .v28-hintbtn{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:6px 14px;border-radius:999px;border:2px solid #F59E0B;background:#FFFBEB;color:#92400E;font-weight:900;font-size:13px}
+  .v28-hintbtn.pulse{background:#F59E0B;color:#fff;animation:v28pulse 1.4s infinite}
+  @keyframes v28pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.55)}50%{box-shadow:0 0 0 9px rgba(245,158,11,0)}}
+  .v28-panel{position:relative;z-index:10;border:2px solid #F59E0B;background:#FFFBEB;border-radius:18px;padding:12px 14px;font-size:13px;line-height:1.6;color:#334155}
+  .v28-panel b.t{color:#B45309;font-size:12px;display:block;margin-bottom:2px}
+  .v28-panel button.lk{margin-top:6px;margin-right:8px;font-weight:800;font-size:12px;color:#1D4ED8;text-decoration:underline;min-height:32px}
+  .v28-panel button.el{margin-top:8px;padding:8px 12px;border-radius:12px;background:#fff;border:2px solid #F59E0B;font-weight:900;font-size:12px;color:#92400E;min-height:40px}
+  .v28-elim{opacity:.35;text-decoration:line-through;pointer-events:none}
+  .v28-key{color:#047857}
+  .v28-more{display:inline-block;margin-top:6px;font-weight:900;font-size:12px;color:#1D4ED8;text-decoration:underline;min-height:32px}
+  #v28Tags{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 2px 6px;font-size:11px;font-weight:800;-webkit-overflow-scrolling:touch}
+  #v28Tags span{flex:none;padding:3px 10px;border-radius:999px;background:#F1F5F9;color:#64748B;border:1px solid #E2E8F0}
+  #v28Tags span.ok{background:#D1FAE5;color:#047857;border-color:#6EE7B7}
+  #v28Tags i{font-style:normal;color:#94A3B8;align-self:center;white-space:nowrap}
+  #v28Fab{position:fixed;left:10px;bottom:10px;z-index:40;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+  #v28Fab .menu{display:flex;flex-direction:column;gap:8px}
+  #v28Fab .menu[hidden]{display:none}
+  #v28Fab button,#v28Fab a{display:flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:999px;background:#fff;border:1.5px solid #CBD5E1;box-shadow:0 6px 16px rgba(15,23,42,.18);font-weight:900;font-size:13px;color:#334155;text-decoration:none}
+  #v28Fab .main{width:48px;height:48px;padding:0;justify-content:center;font-size:22px;background:#2563EB;border-color:#2563EB}
+  #v28Modal{position:fixed;inset:0;z-index:82;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(15,23,42,.6)}
+  #v28Modal .card{width:100%;max-width:460px;max-height:88vh;overflow:auto;background:#fff;border-radius:26px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+  #v28Modal h3{font-size:19px;font-weight:900;color:#0F172A}
+  #v28Modal .x{float:right;font-size:18px;color:#64748B;min-width:36px;min-height:36px}
+  #v28Modal .bd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  #v28Modal .bd div{border:2px solid #E2E8F0;border-radius:16px;padding:10px;text-align:center;font-size:12px;color:#64748B;background:#F8FAFC;filter:grayscale(1);opacity:.6}
+  #v28Modal .bd div.on{background:#FEF3C7;border-color:#F59E0B;color:#92400E;filter:none;opacity:1}
+  #v28Modal .bd i{display:block;font-style:normal;font-size:30px}
+  #v28Modal .bd b{display:block;font-size:13px;color:#0F172A}
+  #v28Modal .it{border:1px solid #E2E8F0;border-radius:16px;padding:10px 12px;margin-top:8px;font-size:13px;line-height:1.55;color:#334155}
+  #v28Modal .it small{color:#64748B;font-weight:800}
+  #v28Modal .it button{margin-top:6px;font-weight:900;color:#1D4ED8;text-decoration:underline;min-height:34px}
+  #v28Modal .sum{margin-top:8px;font-size:12px;font-weight:800;color:#9A3412;background:#FFEDD5;border-radius:12px;padding:8px}
+  .v28-ex{display:flex;gap:8px;margin-top:10px}
+  .v28-ex button,.v28-ex a{flex:1;text-align:center;padding:10px 6px;border-radius:14px;background:#F1F5F9;color:#334155;font-weight:900;font-size:12px;text-decoration:none;min-height:42px}
+  #v28Bar{position:relative;z-index:90;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:#FEF3C7;border-bottom:2px solid #F59E0B;font-size:13px;font-weight:700;color:#78350F;line-height:1.5}
+  #v28Bar span{flex:1;min-width:200px}
+  #v28Bar button{padding:6px 12px;border-radius:999px;background:#fff;border:1.5px solid #F59E0B;font-weight:900;font-size:12px;min-height:34px}
+  @media(max-width:640px){#v28Fab{bottom:78px}}
+  @media(prefers-reduced-motion:reduce){.v28-hintbtn.pulse{animation:none}}
+  `;
+  document.head.appendChild(st);
+
+  // ---- 卡片後處理：提示按鈕／自動提示／排除一項／解析摘要 ----
+  const openH = new Set(), closeH = new Set();
+  const getQ = card => {
+    const f = floorOf(E.state.activeFloor), lab = card.querySelector(".chart-head span");
+    const m = lab && lab.textContent.match(/第\s*(\d+)\s*診/);
+    return f && m ? { f, q: f.concepts[+m[1] - 1] } : null;
+  };
+  const collapse = (card, q) => {
+    const d = [...card.querySelectorAll("div")].find(x => !x.querySelector("div") ? false : /醫師解析 ＞/.test(x.innerHTML) && x.className.indexOf("bg-emerald-50") >= 0);
+    if (!d || d.dataset.v28) return; d.dataset.v28 = "1";
+    const mk = "醫師解析 ＞ ", h = d.innerHTML, i = h.indexOf(mk); if (i < 0) return;
+    const body = h.slice(i + mk.length).trim(); if (/</.test(body)) return;
+    const m = body.match(/^[\s\S]*?[。！？!?]/); if (!m || m[0].length >= body.length - 2) { d.innerHTML = h.slice(0, i + mk.length) + `<b class="v28-key">${body}</b>`; return; }
+    const first = m[0], rest = body.slice(first.length);
+    d.innerHTML = h.slice(0, i + mk.length) + `<b class="v28-key">${first}</b><span class="v28-rest">${rest}</span>`;
+    if (narrow()) {
+      const r = d.querySelector(".v28-rest"); r.hidden = true;
+      const b = document.createElement("button"); b.type = "button"; b.className = "v28-more"; b.textContent = "展開完整解析 ▾";
+      b.onclick = () => { r.hidden = !r.hidden; b.textContent = r.hidden ? "展開完整解析 ▾" : "收合解析 ▴"; };
+      d.appendChild(document.createElement("br")); d.appendChild(b);
+    }
+  };
+  const decorate = () => {
+    const sh = $("#roomSheet"); if (!sh) return;
+    const card = sh.querySelector(".chart-card"); if (!card) return;
+    const g = getQ(card); if (!g || !g.q) return;
+    const { f, q } = g, c = E.state.conceptProgress[q.id]; if (!c) return;
+    card.querySelectorAll(".v28-hintbtn,.v28-panel").forEach(x => x.remove());
+    if (c.solved) { collapse(card, q); return; }
+    const n = miss(q.id), auto = n >= 2 && !closeH.has(q.id), open = auto || openH.has(q.id);
+    const head = card.querySelector(".chart-head"), h4 = card.querySelector("h4");
+    if (head) {
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "v28-hintbtn" + (n >= 1 && !open ? " pulse" : "");
+      b.setAttribute("aria-expanded", open ? "true" : "false");
+      b.textContent = open ? "💡 提示（收起）" : n >= 1 ? "💡 需要提示嗎？" : "💡 提示";
+      b.onclick = () => {
+        if (open) { openH.delete(q.id); closeH.add(q.id); }
+        else { openH.add(q.id); closeH.delete(q.id); S.hints[q.id] = (S.hints[q.id] || 0) + 1; S.hf[f.floor] = (S.hf[f.floor] || 0) + 1; save(); }
+        decorate();
+      };
+      head.appendChild(b);
+    }
+    if (open && h4) {
+      const p = document.createElement("div"); p.className = "v28-panel"; p.setAttribute("role", "note");
+      const tag = esc(q.tag || "觀念");
+      if (n >= 2 && q.explanation) {
+        const ex = plain(q.explanation), fs = firstSent(ex), rest = ex.slice(fs.length).trim();
+        p.innerHTML = `<b class="t">💡 主治醫師提示 · ${tag}</b><div><b>重點：</b>${esc(fs)}</div>`;
+        if (rest) { const r = document.createElement("div"); r.hidden = true; r.textContent = rest; const l = document.createElement("button"); l.type = "button"; l.className = "lk"; l.textContent = "看完整提示 ▾"; l.onclick = () => { r.hidden = !r.hidden; l.textContent = r.hidden ? "看完整提示 ▾" : "收起 ▴"; }; p.appendChild(l); p.appendChild(r); }
+      } else {
+        p.innerHTML = `<b class="t">💡 先想想看 · ${tag}</b><div>這題考的是「${tag}」。回頭讀一次題目，想想哪個選項最貼近這個重點。再答錯一次，這裡會自動送上關鍵提示。</div>`;
+      }
+      if (n >= 2 && (q.type || "single") !== "truefalse") {
+        const el = document.createElement("button"); el.type = "button"; el.className = "el";
+        el.textContent = S.elim[q.id] != null ? "🧪 已排除一個錯誤選項" : "🧪 請護理師排除一個錯誤選項";
+        el.disabled = S.elim[q.id] != null;
+        el.onclick = () => {
+          const sel = new Set(c.selected || []), pool = q.options.map((o, i) => i).filter(i => !q.options[i].isCorrect && !(c.wrongOptions || []).includes(i) && !sel.has(i));
+          if (!pool.length) { E.showToast("沒有可以再排除的選項了。", "info"); return; }
+          S.elim[q.id] = pool[Math.floor(Math.random() * pool.length)]; save(); E.sfx && E.sfx("click"); decorate();
+        };
+        p.appendChild(document.createElement("br")); p.appendChild(el);
+      }
+      h4.insertAdjacentElement("afterend", p);
+    }
+    if (S.elim[q.id] != null) card.querySelectorAll(".rx-opt").forEach(b => {
+      const m = (b.getAttribute("onclick") || "").match(/,\s*(\d+)\s*\)\s*$/);
+      if (m && +m[1] === S.elim[q.id]) { b.classList.add("v28-elim"); b.disabled = true; b.setAttribute("aria-label", "已排除的選項"); }
+    });
+  };
+
+  // ---- 本層診斷項目 chips ----
+  const tagsBar = () => {
+    const old = $("#v28Tags"); if (old) old.remove();
+    const q = $("#v26Quest"); if (!q || E.state.currentTab !== "floor") return;
+    const f = floorOf(E.state.activeFloor); if (!f) return;
+    const by = {}; f.concepts.forEach(c => { (by[c.tag] = by[c.tag] || []).push(c); });
+    const bar = document.createElement("div"); bar.id = "v28Tags"; bar.setAttribute("aria-label", "本層診斷項目");
+    bar.innerHTML = `<i>本層診斷項目</i>` + Object.entries(by).map(([t, a]) => `<span class="${a.every(x => E.state.conceptProgress[x.id]?.solved) ? "ok" : ""}">${a.every(x => E.state.conceptProgress[x.id]?.solved) ? "✔ " : ""}${esc(t)}</span>`).join("");
+    q.insertAdjacentElement("afterend", bar);
+  };
+
+  // ---- 成就徽章 ----
+  const BADGES = [
+    ["first", "🩺", "初診報到", "答對第一題"], ["redo", "🔁", "回頭是岸", "答錯後再答對"],
+    ["zero", "💯", "零失誤病房", "任一層拿 100 分"], ["nohint", "🧠", "獨立診斷", "不看提示通關一層"],
+    ["streak5", "🔥", "連擊達人", "連續答對 5 題"], ["rx", "✍️", "處方達人", "開立自己的處方"],
+    ["f3", "🏥", "實習醫師", "通關 3 層"], ["f6", "🥼", "住院醫師", "通關 6 層"],
+    ["f10", "🎓", "全院出師", "通關 10 層"], ["book", "📕", "勤查錯題", "打開錯題本複習"]
+  ];
+  const earned = id => {
+    const s = E.state, cp = Object.values(s.conceptProgress || {}), done = s.completedFloors || [];
+    switch (id) {
+      case "first": return cp.some(c => c.solved);
+      case "redo": return cp.some(c => c.solved && ((c.wrongOptions?.length || 0) + (c.misses || 0)) > 0);
+      case "zero": return done.some(n => (s.floorScores?.[n] ?? 0) >= 100);
+      case "nohint": return done.some(n => !S.hf[n]);
+      case "streak5": return S.best >= 5;
+      case "rx": return Object.values(s.ownRx || {}).some(r => r && r.at);
+      case "f3": return done.length >= 3; case "f6": return done.length >= 6; case "f10": return done.length >= 10;
+      case "book": return !!S.book;
+    }
+    return false;
+  };
+  const badgeCheck = () => {
+    if (!E.state) return;
+    const quiet = !S.init; let any = false;
+    BADGES.forEach(([id, ic, nm]) => {
+      if (!S.badges[id] && earned(id)) {
+        S.badges[id] = Date.now(); any = true;
+        if (!quiet) { E.showToast(`🏅 解鎖徽章：${ic} ${nm}`, "success"); E.sfx && E.sfx("win"); }
+      }
+    });
+    if (quiet) S.init = 1;
+    if (any || quiet) save();
+  };
+
+  // ---- 彈窗 ----
+  const modal = (title, inner) => {
+    const old = $("#v28Modal"); if (old) old.remove();
+    const m = document.createElement("div"); m.id = "v28Modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
+    m.innerHTML = `<div class="card"><button class="x" aria-label="關閉">✕</button><h3>${title}</h3>${inner}</div>`;
+    const close = () => { m.remove(); document.removeEventListener("keydown", esc2); };
+    const esc2 = e => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", esc2);
+    m.querySelector(".x").onclick = close; m.addEventListener("click", e => { if (e.target === m) close(); });
+    document.body.appendChild(m); m.querySelector(".x").focus();
+    return { m, close };
+  };
+  const showBadges = () => {
+    badgeCheck();
+    const n = BADGES.filter(b => S.badges[b[0]]).length;
+    modal(`🏅 我的成就 ${n}/${BADGES.length}`, `<div class="bd">${BADGES.map(([id, ic, nm, ds]) => `<div class="${S.badges[id] ? "on" : ""}"><i>${ic}</i><b>${nm}</b>${ds}</div>`).join("")}</div>`);
+  };
+  const showBook = () => {
+    S.book = 1; save(); badgeCheck();
+    const rows = [];
+    DB.floors.forEach(f => f.concepts.forEach((q, i) => { const n = miss(q.id); if (n > 0) rows.push({ f, q, i, n, ok: !!E.state.conceptProgress[q.id]?.solved }); }));
+    const tags = Object.entries(E.state.wrongTags || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => `${esc(x[0])}（${x[1]}）`);
+    const hn = Object.values(S.hints).reduce((a, b) => a + b, 0);
+    const inner = (tags.length ? `<div class="sum">最常卡住：${tags.join("、")}</div>` : "") + `<p style="font-size:12px;color:#64748B;margin-top:6px">只整理你答錯過的題目，不影響分數。你看過 ${hn} 次提示。</p>` +
+      (rows.length ? rows.map((r, k) => `<div class="it"><small>${r.f.code} 第 ${r.i + 1} 診 · ${esc(r.q.tag)} · ${r.ok ? "✔ 已掌握" : "⏳ 待複習"}</small><div>${esc(plain(r.q.question).slice(0, 70))}</div><div style="color:#047857;font-weight:800">重點：${esc(firstSent(r.q.explanation))}</div><button data-k="${k}">去 ${r.f.code} 複習 ➜</button></div>`).join("") : `<div class="it">目前沒有錯題，繼續保持！🎉</div>`);
+    const { m, close } = modal("📕 我的錯題本", inner);
+    m.querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { const r = rows[+b.dataset.k]; close(); E.enterFloor(r.f.floor); setTimeout(() => E.selectRoom && E.selectRoom(r.f.floor, r.i), 300); });
+  };
+
+  // ---- 工具列（左下） ----
+  const fsList = [100, 112, 125];
+  const applyFs = () => { document.documentElement.style.fontSize = fsList[S.fs] + "%"; };
+  applyFs();
+  const fab = document.createElement("div"); fab.id = "v28Fab";
+  fab.innerHTML = `<div class="menu" hidden><button type="button" data-a="book">📕 錯題本</button><button type="button" data-a="badge">🏅 成就</button><button type="button" data-a="fs">🔠 字級 <span id="v28fs"></span></button><a data-a="fb" href="feedback/" target="_blank" rel="noopener">💬 填回饋</a></div><button type="button" class="main" aria-expanded="false" aria-label="學習工具">🧰</button>`;
+  document.body.appendChild(fab);
+  const menu = $(".menu", fab), mainB = $(".main", fab), fsl = () => { $("#v28fs").textContent = fsList[S.fs] + "%"; }; fsl();
+  mainB.onclick = () => { menu.hidden = !menu.hidden; mainB.setAttribute("aria-expanded", String(!menu.hidden)); };
+  fab.addEventListener("click", e => {
+    const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a;
+    if (a === "fb") { b.href = fbUrl(); return; }
+    if (a === "book") showBook(); if (a === "badge") showBadges();
+    if (a === "fs") { S.fs = (S.fs + 1) % fsList.length; applyFs(); fsl(); save(); return; }
+    menu.hidden = true; mainB.setAttribute("aria-expanded", "false");
+  });
+
+  // ---- 通關卡：存成績卡、回饋邀請 ----
+  const rr = (x, a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
+  const shareCard = n => {
+    const f = floorOf(n), sc = E.state.floorScores[n] ?? 100, k = sc >= 92 ? 3 : sc >= 75 ? 2 : 1, done = (E.state.completedFloors || []).length;
+    const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#DBEAFE"); g.addColorStop(1, "#EFF6FF"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = "#fff"; rr(x, 70, 110, 940, 1130, 60); x.fill();
+    x.textAlign = "center"; const ff = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+    x.fillStyle = "#2563EB"; x.font = `900 46px ${ff}`; x.fillText("CUTe 文案醫院", W / 2, 220);
+    x.fillStyle = "#64748B"; x.font = `700 38px ${ff}`; x.fillText(`${f.code} ${f.dept}`, W / 2, 310);
+    x.fillStyle = "#0F172A"; x.font = `900 76px ${ff}`; x.fillText("病人康復出院！", W / 2, 440);
+    x.font = `120px ${ff}`; x.fillText("⭐".repeat(k) + "☆".repeat(3 - k), W / 2, 620);
+    x.fillStyle = "#2563EB"; x.font = `900 280px ${ff}`; x.fillText(String(sc), W / 2, 900);
+    x.fillStyle = "#64748B"; x.font = `700 44px ${ff}`; x.fillText("分", W / 2 + 230, 900);
+    x.fillStyle = "#334155"; x.font = `800 48px ${ff}`; x.fillText(`已通關 ${done} / 10 層`, W / 2, 1060);
+    x.fillStyle = "#94A3B8"; x.font = `700 34px ${ff}`; x.fillText("行銷文案 · 醫院情境闖關", W / 2, 1160);
+    c.toBlob(async b => {
+      if (!b) return; const file = new File([b], `CUTe_${f.code}_成績卡.png`, { type: "image/png" });
+      try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "CUTe 文案醫院" }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      E.showToast("📤 成績卡已存到下載資料夾", "success");
+    }, "image/png");
+  };
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(nd => {
+    if (nd.id !== "v26Clear" || nd.querySelector(".v28-ex")) return;
+    const row = nd.querySelector(".row"); if (!row) return;
+    const n = E.state.activeFloor, done = (E.state.completedFloors || []).length;
+    const ex = document.createElement("div"); ex.className = "v28-ex";
+    ex.innerHTML = `<button type="button">📤 存成績卡</button>` + (done >= 3 ? `<a href="${fbUrl()}" target="_blank" rel="noopener">💬 填 2 分鐘回饋</a>` : "");
+    ex.querySelector("button").onclick = () => shareCard(n);
+    row.insertAdjacentElement("beforebegin", ex);
+  }))).observe(document.body, { childList: true });
+
+  // ---- 答題串接：連擊紀錄、震動、徽章 ----
+  const wrap = name => {
+    const o = E[name]; if (!o) return;
+    E[name] = function () {
+      const s0 = solvedN(), w0 = missN(); const r = o.apply(this, arguments);
+      if (solvedN() > s0) { S.streak++; S.best = Math.max(S.best, S.streak); save(); if (!reduce && navigator.vibrate) try { navigator.vibrate(15); } catch (e) {} }
+      else if (missN() > w0) { S.streak = 0; save(); if (!reduce && navigator.vibrate) try { navigator.vibrate([30, 40, 30]); } catch (e) {} }
+      return r;
+    };
+  };
+  wrap("handleConceptAnswer"); wrap("submitMulti");
+  const orc = E.renderCurrentView;
+  E.renderCurrentView = function () {
+    const r = orc.apply(this, arguments);
+    try { decorate(); tagsBar(); setTimeout(badgeCheck, 350); } catch (e) { console.warn("v28", e); }
+    return r;
+  };
+
+  // ---- 鍵盤：A–E 或 1–5 選答案 ----
+  addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target; if (t && (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable)) return;
+    if ($("#v28Modal,#v26Clear,#v26Guide")) return;
+    const sh = $("#roomSheet"); if (!sh) return;
+    const k = e.key.toUpperCase(); let j = "ABCDE".indexOf(k); if (j < 0) j = "12345".indexOf(k); if (j < 0) return;
+    const b = sh.querySelectorAll(".rx-opt")[j]; if (b && !b.disabled) { e.preventDefault(); b.click(); }
+  });
+
+  // ---- 環境檢查：內建瀏覽器、無法存檔 ----
+  const bar = (msg, copy) => {
+    if ($("#v28Bar")) return; const b = document.createElement("div"); b.id = "v28Bar"; b.setAttribute("role", "alert");
+    b.innerHTML = `<span>${msg}</span>` + (copy ? `<button type="button" data-c="1">複製網址</button>` : "") + `<button type="button" data-x="1">我知道了</button>`;
+    b.onclick = e => {
+      if (e.target.dataset.x) { b.remove(); try { sessionStorage.setItem("v28bar", "1"); } catch (er) {} }
+      if (e.target.dataset.c) { const u = location.origin + location.pathname; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => E.showToast("已複製網址，請貼到 Safari 或 Chrome", "success")).catch(() => prompt("請複製這個網址：", u)); }
+    };
+    document.body.insertBefore(b, document.body.firstChild);
+  };
+  try {
+    let dismissed = false; try { dismissed = !!sessionStorage.getItem("v28bar"); } catch (e) {}
+    let ok = true; try { localStorage.setItem("cute_v28_t", "1"); localStorage.removeItem("cute_v28_t"); } catch (e) { ok = false; }
+    if (!ok) bar("⚠️ 這個瀏覽器無法儲存進度（可能是無痕模式）。關掉分頁後進度會消失，請改用一般模式，或登入雲端紀錄。", false);
+    else if (!dismissed && /Line\/|FBAN|FBAV|Instagram|MicroMessenger|FB_IAB/i.test(navigator.userAgent)) bar("📱 你正在用 App 內建瀏覽器開啟（例如 LINE）。為了避免進度沒存到，請點右上角「⋯」選「用預設瀏覽器開啟」，或複製網址貼到 Safari／Chrome。", true);
+  } catch (e) {}
+
+  // ---- 全域保護與歡迎回來 ----
+  let errN = 0;
+  addEventListener("error", ev => { if (!ev.message || errN++ > 1) return; try { E.showToast("畫面有個小狀況，進度已自動保存；若卡住請重新整理頁面。", "warning"); } catch (e) {} });
+  setTimeout(() => {
+    try {
+      if (sessionStorage.getItem("v28r")) return; sessionStorage.setItem("v28r", "1");
+      const dn = (E.state.completedFloors || []).length;
+      if (solvedN() > 0) E.showToast(`▶ 歡迎回來！你玩到 ${reached()}F，已通關 ${dn}/10 層。`, "info");
+    } catch (e) {}
+  }, 2200);
+  badgeCheck();
 })();
 </script>
 <a id="guide-link" href="guide/" target="_blank" rel="noopener" style="position:fixed;right:8px;bottom:8px;z-index:30;background:#2d4a6b;color:#fff;font:700 12px/1 sans-serif;padding:8px 10px;border-radius:999px;text-decoration:none;opacity:.9;box-shadow:0 2px 6px rgba(0,0,0,.25)">📖 說明</a>
