@@ -12089,6 +12089,250 @@
   badgeCheck();
 })();
 </script>
+<script id="v29-bonus">
+/* ===== v29 加診題庫＋病患肖像（加法式：不計入前後測、不影響樓層分數與通關；新資料另存 "cute_v29"） ===== */
+(function () {
+  const E = typeof HospitalEngine !== "undefined" ? HospitalEngine : null, DB = typeof HOSPITAL_CURRICULUM_DB !== "undefined" ? HOSPITAL_CURRICULUM_DB : null;
+  if (!E || !DB) return;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // [floor, tag, question, [正確, 錯1, 錯2, 錯3], [回饋×4], 解析]
+const B = [
+[1,"廢話冗贅症","社區圖書館要宣傳週六的親子說故事活動，哪一句最適合放在貼文第一行？",
+ ["「週六早上 10 點，帶孩子來聽一個關於膽小恐龍的故事，免費、不用報名。」","「為推廣閱讀風氣並促進親子互動，本館特別規劃本季系列活動，歡迎大家踴躍參與。」","「閱讀是人生最重要的事之一，從小培養閱讀習慣，孩子的未來將會不一樣。」","「我們很高興地宣布，本館又要辦活動了，真的非常非常精彩，千萬不要錯過喔。」"],
+ ["精準！時間、內容、門檻一次交代，家長三秒內就知道要不要帶孩子來。","診斷：目的講了一大串，讀者看完還不知道活動是什麼。","診斷：大道理沒有時間地點，家長不知道該做什麼。","診斷：只有情緒形容，沒有任何具體資訊。"],
+ "第一句話要直接交代誰、何時、什麼事，讓讀者三秒內判斷與自己有沒有關係。"],
+[1,"被動語態無力症","要把「本次課程由專業講師進行教學，學員將被安排進行實作練習」改得更有力，哪一版最好？",
+ ["「專業講師帶你上課，你會親手做一次完整練習。」","「本次課程將由專業講師負責教學，並安排學員進行實作練習。」","「課程教學由專業講師進行，實作練習亦有安排。」","「專業講師教學，學員實作，成果豐碩，收穫滿滿！」"],
+ ["精準！主詞清楚、動作明確，還直接對『你』說話。","診斷：只是換了句型，仍然是被動、沒有主角。","診斷：句子更繞，讀者要自己找出誰做了什麼。","診斷：用空洞四字詞堆疊，沒有具體畫面。"],
+ "主動句讓主詞明確、動作清楚；對「你」說話，讀者才會覺得事情與自己有關。"],
+[1,"形容詞通貨膨脹","寫手工皂文案，哪一句最能讓人相信它「溫和」？",
+ ["「只用橄欖油、水和鹼，沒有添加香精，洗完臉不緊繃。」","「超級溫和、無比滋潤、絕對親膚，是史上最棒的手工皂！」","「溫柔呵護您的肌膚，如母親般的溫暖懷抱。」","「頂級配方，嚴選好料，品質有保證，值得信賴。」"],
+ ["精準！用成分與洗後的感受取代形容詞，看得見、可檢查。","診斷：形容詞通貨膨脹，說得越滿越讓人不信。","診斷：比喻很抒情，但讀者無法驗證『溫和』在哪裡。","診斷：全是自誇的抽象詞，沒有任何事實。"],
+ "與其堆形容詞，不如給出可以被看見、被檢查的具體事實。"],
+[2,"痛點與爽點失衡","要賣一人份小電鍋給剛搬出去租屋的上班族，哪一句最貼近他們的處境？",
+ ["「下班累到不想洗一堆鍋碗？一個鍋煮飯加燙青菜，洗一次就好。」","「採用 304 不鏽鋼內膽，容量 1.5 公升，附蒸架與量杯。」","「用一口好鍋，煮出幸福滋味，讓全家人都愛上回家吃飯。」","「廚房新手也能成為料理大師，開啟你的美食旅程！」"],
+ ["精準！抓住『下班很累、懶得洗』的真實痛點，並給出解法。","診斷：只列規格，沒有連結到他們的生活。","診斷：對象錯了，租屋的單身上班族沒有『全家人』。","診斷：目標太浮誇，與他們此刻的疲憊不相干。"],
+ "先看清楚對方是誰、在什麼場景、煩惱什麼，再選擇他們聽得懂的話。"],
+[2,"買家與使用者分離","文具店要賣書包給「替國小生挑書包的家長」，哪個標題最有效？",
+ ["「書包太重，孩子的肩膀會先喊累：這款空書包只有 600 克。」","「酷炫聯名圖案，讓孩子成為班上最閃亮的星！」","「新學期新氣象，快來挑選你的專屬書包！」","「本店書包款式齊全，歡迎來店選購。」"],
+ ["精準！對付錢的家長說他們在意的事：孩子的負擔與健康。","診斷：這是在對孩子說話，掏錢決定的是家長。","診斷：太泛，沒有指出家長挑書包時的在意點。","診斷：只是店家自說自話，沒有任何理由。"],
+ "買的人和用的人不同時，要先對說服決定的人，也就是付錢的家長。"],
+[2,"使用場景失焦症","社區咖啡店想吸引「午休只有 40 分鐘的上班族」，哪一句最有畫面？",
+ ["「午休只有 40 分鐘？點完餐 3 分鐘就拿得到，還有 20 分鐘可以發呆。」","「精選莊園咖啡豆，每一杯都是職人心意。」","「在這裡，咖啡不只是咖啡，而是一種生活態度。」","「營業時間 7:00–18:00，歡迎蒞臨。」"],
+ ["精準！把受眾真實的時間限制放進文案，他們會覺得『這是在說我』。","診斷：自誇職人，與午休的時間壓力無關。","診斷：口號式文青句，沒有任何場景。","診斷：資訊正確，但沒有對準午休這個場景。"],
+ "把受眾的真實場景與限制寫進文案，他們才會覺得這是在對自己說話。"],
+[3,"說明書標語症","社區共享單車要寫標語，哪一句最像標語，而不是說明書？",
+ ["「五分鐘的路，不必再等公車。」","「本系統提供 24 小時自助租借與歸還服務。」","「共享單車，綠色出行，低碳環保，便捷生活。」","「歡迎使用本公司所提供之共享單車租賃平台。」"],
+ ["精準！短、有節奏，並且帶出一個具體的生活畫面。","診斷：這是功能說明，不是會被記住的一句話。","診斷：四個詞並列，像關鍵字清單，沒有節奏與畫面。","診斷：公文腔的歡迎詞，沒有任何記憶點。"],
+ "標語要短、有節奏、帶一個畫面或情緒，而不是把功能重述一次。"],
+[3,"反差缺乏症","替「想戒掉睡前滑手機」的睡眠 App 想標語，哪一句用到了「反差」？",
+ ["「最想睡的時候，手最停不下來。」","「好好睡覺，明天更有精神。」","「睡眠管理 App，幫你睡更好。」","「每天固定時間睡覺是健康的基礎。」"],
+ ["精準！『最想睡』與『停不下來』兩個相反狀態並置，製造張力。","診斷：沒有衝突，只是一句正確的建議。","診斷：只是在介紹產品類型。","診斷：像衛教提醒，沒有張力。"],
+ "把兩個相反的狀態放在一起，會製造張力，讓人記住並想知道答案。"],
+[3,"陳腔濫調症","社區日照中心要寫標語，哪一句最不像陳腔濫調？",
+ ["「今天，換我們聽阿嬤把故事講完。」","「用愛陪伴，讓夕陽更美好。」","「專業照顧，貼心服務，您最安心的選擇。」","「給長輩一個溫暖的家。」"],
+ ["精準！用一個具體的小場景取代大家都用過的語句。","診斷：『用愛陪伴』『夕陽』是常見的陳腔濫調。","診斷：任何機構都能套用，沒有自己的特色。","診斷：很多機構用過，讀者會自動略過。"],
+ "大家都用過的句子讀者會自動略過；具體的小場景才有記憶點。"],
+[4,"規格直出症","行動電源寫「10000mAh」，哪一句最能把規格翻成好處？",
+ ["「手機大約能充滿 2 次，出門一整天不用找插座。」","「超大 10000mAh，強勁電力。」","「採用高密度鋰聚合物電芯，循環壽命長。」","「容量爆表，電力無限，絕對夠用！」"],
+ ["精準！把數字翻成『充幾次、省掉什麼麻煩』，讀者馬上有感。","診斷：只是把規格換個說法，仍然抽象。","診斷：繼續堆技術名詞，讀者不知道與自己的關係。","診斷：誇大又不誠實，『無限』不可能成立。"],
+ "FAB 邏輯：把特徵（規格）翻成利益（對生活的差別），讀者才懂為什麼要在乎。"],
+[4,"比喻翻譯術","形容一件「很輕的羽絨外套」，哪一句比喻最具體又不誇張？",
+ ["「輕到像把一顆橘子放進背包。」","「輕盈無比，宛如無物，舒適極致。」","「重量只有 280 公克。」","「輕得像把整座城市的雲都披在身上。」"],
+ ["精準！用人人拿過的橘子當參照，重量立刻有感。","診斷：全是抽象形容詞，沒有可想像的東西。","診斷：數字是事實，但還沒翻成讀者能感受的畫面。","診斷：比喻太誇張，反而讓人無法想像實際重量。"],
+ "好的比喻要用讀者熟悉的事物當參照，具體又誠實。"],
+[4,"時間價值轉換","快煮麵碗標示「微波 3 分鐘完成」，哪一句把時間轉成了價值？",
+ ["「等洗衣機倒數的 3 分鐘，一碗熱麵就好了。」","「僅需 3 分鐘，快速方便。」","「3 分鐘微波，採用食品級材質。」","「省時就是省錢，時間就是生命。」"],
+ ["精準！用日常的 3 分鐘情境對照，時間變成可感受的小空檔。","診斷：『快速方便』是空泛形容，沒有對照物。","診斷：突然跳去材質，沒有說明時間的好處。","診斷：口號太大，與這碗麵無關。"],
+ "把抽象的時間換成讀者生活裡的參照情境，價值才會被感覺到。"],
+[5,"圖文重複症","照片是一碗冒著熱煙的牛肉麵，哪句圖說最好？",
+ ["「湯頭熬了 8 小時，第一口先喝湯。」","「這是一碗熱騰騰的牛肉麵。」","「好吃的牛肉麵，美味看得見！」","「牛肉麵 NT$180。」"],
+ ["精準！補上照片看不到的資訊與吃法，圖文各司其職。","診斷：只把照片再說一次，沒有新資訊。","診斷：空洞形容，照片已經呈現了。","診斷：價格有用，但沒有補上照片沒說的感受。"],
+ "文字應補上圖片沒說的事，而不是複誦圖片已經呈現的內容。"],
+[5,"鏡頭感缺乏症","寫民宿文案，哪一句最有「鏡頭感」？",
+ ["「早上六點，窗外的霧慢慢從茶園退開，咖啡還是燙的。」","「環境優美，空氣清新，風景宜人。」","「適合全家出遊的度假好選擇。」","「讓你放鬆身心，遠離塵囂。」"],
+ ["精準！有時間、動作與溫度，讀者像在看一個鏡頭。","診斷：抽象形容詞，看不到畫面。","診斷：說的是適合誰，不是看到什麼。","診斷：像口號，沒有任何具體畫面。"],
+ "鏡頭感來自時間、動作、溫度等具體細節，而不是形容詞。"],
+[5,"資訊塞爆症","海報主視覺是一張夜市攤位的大照片，下列哪一種文字配置最好？",
+ ["一句主標加一行小字：「週五夜市開張｜6/12 18:00 河濱公園」","把全部攤位名單、交通路線、贊助商標誌都排在照片上","把活動介紹整段文字蓋在照片中央","用五種字體與顏色，讓每條資訊都很醒目"],
+ ["精準！主視覺保持焦點，資訊精簡、層級清楚。","診斷：資訊塞爆，搶走了主視覺的焦點。","診斷：文字壓住照片，兩邊都看不清楚。","診斷：處處強調等於沒有重點。"],
+ "視覺先有一個焦點，文字只留最必要的資訊並分出層級。"],
+[6,"系列重複症","咖啡店做「每週一款豆子介紹」系列，第二篇怎麼開頭才不會跟第一篇重複？",
+ ["「上週的豆子很溫柔，這週換一支性格直接的。」","「本週介紹第二款咖啡豆，歡迎大家參考。」","「咖啡豆是咖啡的靈魂，今天繼續介紹咖啡豆。」","「又到了每週的咖啡豆時間，同樣的格式。」"],
+ ["精準！承接上一篇並帶出新亮點，系列有連續感也有新意。","診斷：只是流水帳，沒有帶出這一篇的特別之處。","診斷：重複口號，沒有新資訊。","診斷：強調『同樣』，讀者只會覺得無聊。"],
+ "系列文案要有一致的架構，同時每一篇都要給讀者一個新的理由繼續看。"],
+[6,"識別缺失症","系列貼文要讓人一眼認出是同一個系列，哪一個做法最有效？",
+ ["每篇固定標題格式「第 N 夜｜一句話」，並讓同一隻貓店長出場","每篇換不同風格，保持新鮮感","只在角落放一個小 Logo","每篇字數盡量一樣"],
+ ["精準！固定的標題格式加上固定角色，一眼就認得出。","診斷：每篇都變，讀者就認不出系列。","診斷：小 Logo 很容易被忽略。","診斷：字數相同讀者不會察覺。"],
+ "系列識別靠重複出現的格式、角色或語氣，讓讀者一看就知道是同一個系列。"],
+[6,"鉤子失效症","三篇系列的第一篇結尾，哪一句最能讓人想看第二篇？",
+ ["「那天晚上，老闆在抽屜裡發現一封沒寄出的信……（明天揭曉）」","「以上就是第一篇內容，謝謝閱讀。」","「敬請期待後續更多精彩內容！」","「我們會持續更新，請記得追蹤。」"],
+ ["精準！留下一個未解的懸念，讀者想知道接下來發生什麼。","診斷：句點式結尾，沒有任何理由回來。","診斷：空泛預告，沒有具體的期待點。","診斷：只是在要求追蹤，沒有給理由。"],
+ "好的系列結尾留下一個具體的懸念，而不是單純說「請期待」。"],
+[7,"弱力按鈕病","語言學習 App 提供 7 天免費試用，哪一個按鈕文字最有行動力？",
+ ["「開始我的 7 天免費試用」","「提交」","「了解更多」","「點此進入」"],
+ ["精準！第一人稱加上具體好處，按下去的結果很清楚。","診斷：只是動作，沒有說明按下去會得到什麼。","診斷：把決定推遲，不是行動。","診斷：太含糊，不知道會進到哪裡。"],
+ "按鈕要說清楚「按下去我會得到什麼」，用第一人稱能讓人更有主導感。"],
+[7,"假急迫反效果","活動真的只剩 20 個名額，哪一個提醒最誠實有效？",
+ ["「剩 20 個名額，額滿就收單，報名至 12/31 24:00。」","「最後機會！錯過後悔一輩子！」","「限時 3 分鐘！（頁面重新整理就重新計時）」","「名額有限，欲報從速。」"],
+ ["精準！名額與截止時間都是真的，急迫感來自事實。","診斷：情緒勒索，沒有具體資訊。","診斷：假倒數會傷害信任。","診斷：太籠統，讀者感受不到急迫。"],
+ "急迫感必須建立在真實的數字與期限上，假急迫會傷害信任。"],
+[7,"低摩擦第一步設計","報名表要降低門檻，哪一個「第一步」最好？",
+ ["「先留 Email，我們把課表寄給你，不需要付款。」","「請填寫 20 項個人資料以完成註冊。」","「請先閱讀 8 頁會員條款並勾選同意。」","「請洽客服專線，由專人為您服務。」"],
+ ["精準！只要一個欄位、沒有風險，容易跨出第一步。","診斷：欄位太多，多數人會放棄。","診斷：一開始就要讀很多，摩擦太高。","診斷：要打電話，門檻很高。"],
+ "第一步越小、越沒風險，讀者越願意開始。"],
+[8,"文字磚牆症","營業資訊太長，哪一種整理方式最容易掃讀？",
+ ["用符號條列，每行一個重點：📍地點／🕒時間／💰費用","整段文字不分行，一氣呵成","全部加粗，讓每個字都顯眼","把字縮小，塞進同一頁"],
+ ["精準！條列讓眼睛能快速掃過，每行只放一個重點。","診斷：整段不分行是文字磚牆。","診斷：全部加粗等於沒有重點。","診斷：字縮小只會更難讀。"],
+ "把並列的資訊拆成條列，每點一個重點，掃讀才不會累。"],
+[8,"重點埋藏症","「報名截止是 3/15」這個關鍵資訊，放哪裡最好？",
+ ["放在標題下方獨立一行，並加粗","放在第三段中間的句子裡","放在最後面的小字註解","每一句話都加粗，包括這句"],
+ ["精準！最關鍵的資訊放在最容易被看到的位置。","診斷：埋在段落中間，最容易被漏看。","診斷：註解小字最常被略過。","診斷：每句都強調，這句就不突出了。"],
+ "關鍵資訊要放在最顯眼的位置，並讓它與其他文字有層級差異。"],
+[8,"強調過量症","一則公告同時用了紅字、粗體、底線與驚嘆號，最好的修改是？",
+ ["只留最關鍵的一項（截止日）加粗，其餘用一般字","再加上閃爍特效讓大家更注意","把所有字都改成紅色","刪掉所有內文，只留標題"],
+ ["精準！強調要少而準，只有一個重點才會被看見。","診斷：特效更干擾閱讀。","診斷：全部紅色等於沒有重點。","診斷：資訊不足，讀者不知道要做什麼。"],
+ "強調是稀缺資源，用得越少，每一次強調越有力量。"],
+[9,"數字直貼症","「本校每年回收 36,000 個寶特瓶」，哪一句轉譯最好？",
+ ["「平均每天近 100 個寶特瓶，從我們的垃圾桶被救回來。」","「36,000 個，非常驚人的數字。」","「年回收量達 3.6×10⁴ 個。」","「寶特瓶回收量是全國第一名！」"],
+ ["精準！把年總量換成『每天』，更貼近日常，也沒有誇大。","診斷：只說『驚人』，沒有幫讀者理解。","診斷：換成科學記號反而更難懂。","診斷：沒有依據的比較，違反數據誠信。"],
+ "把大數字換成日常尺度，同時保持誠實，不要加上沒有根據的比較。"],
+[9,"百分比抽象症","「80% 的使用者表示滿意」，哪一種換法更好懂又不失真？",
+ ["「每 10 位使用者，有 8 位表示滿意。」","「大多數使用者都滿意。」","「滿意度高達 80.0%，遙遙領先。」","「十人當中有 9 人滿意。」"],
+ ["精準！換成『每 10 位』，意思不變又更具體。","診斷：『大多數』變得模糊，反而不精確。","診斷：加上『遙遙領先』沒有依據，還更抽象。","診斷：把 8 改成 9，數據被誇大了。"],
+ "轉譯可以換個說法，但不能改變數字的意思。"],
+[9,"數據誤導症","「使用後肌膚水分增加 25%」，哪一個補充最能維持可信度？",
+ ["註明樣本與方法，例如「20 人使用 4 週，儀器測量」","把 25% 放大成「水分翻倍」","只放最漂亮的那一位使用者的數據","改成「幾乎所有人都有感」"],
+ ["精準！交代樣本、期間與方法，讀者才能判斷這個數字有多可靠。","診斷：誇大數字，違反數據誠信。","診斷：挑選最好的案例會誤導讀者。","診斷：模糊又沒有根據。"],
+ "數據要附上來源與條件，讓讀者知道這個數字從哪裡來、怎麼量的。"],
+[10,"悲情標籤症","募款文案要介紹一位受助的孩子，哪一句最尊重他？",
+ ["「小宇（化名）最近迷上畫恐龍，他的願望是有一盒自己的 24 色蠟筆。」","「這個可憐的孩子沒有爸爸，每天餓著肚子等你施捨。」","「他全身髒兮兮、眼神空洞，你忍心不幫他嗎？」","「公開孩子的全名、學校與住址，讓大家看見真實。」"],
+ ["精準！呈現孩子的興趣與願望，保護隱私，也保有尊嚴。","診斷：把孩子當成悲情素材，失去尊嚴。","診斷：用羞辱與愧疚逼人捐款，不尊重孩子。","診斷：公開個資會危害孩子的安全。"],
+ "倡議文案要保護當事人的隱私與尊嚴，呈現的是『人』，不是『可憐』。"],
+[10,"情緒操弄症","「再不捐款，這些動物就會死掉，你就是兇手！」應該怎麼修改最合適？",
+ ["改成說明款項用途，並以邀請代替責備：「500 元可以支付一隻浪貓的結紮手術」","再加幾張更悲慘的照片增加說服力","把「兇手」改成「壞人」","刪掉款項用途，只保留情緒"],
+ ["精準！說清楚錢花在哪裡，用邀請代替責備，尊重讀者的選擇。","診斷：加重情緒操弄，更不倫理。","診斷：只換了一個詞，指責的本質沒變。","診斷：不說用途，讀者無法信任。"],
+ "倫理的倡議是說明問題與用途、邀請行動，而不是用罪惡感逼人。"],
+[10,"誇大指責症","淨灘活動成果文案，哪一句最誠實？",
+ ["「45 位志工、2 小時，撿起 63 公斤垃圾。這段海灘乾淨了，但明天海浪還會再送來。」","「我們拯救了整片海洋！」","「大家的努力讓海洋從此不再有垃圾。」","「這是史上最成功的淨灘，無人能及。」"],
+ ["精準！用具體成果說話，也誠實說出問題還沒結束。","診斷：誇大成果，違反數據誠信。","診斷：承諾過頭，事實上不可能。","診斷：沒有依據的最高級。"],
+ "成果要具體、誠實，不要把一次行動說成改變了全世界。"]
+];
+  const BQ = {}; B.forEach((r, i) => { const id = `b${r[0]}_${(BQ[r[0]] = BQ[r[0]] || []).length + 1}`; BQ[r[0]].push({ id, tag: r[1], q: r[2], opts: r[3].map((t, k) => ({ t, ok: k === 0, fb: r[4][k] })), ex: r[5] }); });
+  const K = "cute_v29"; let S = { done: {}, tries: {} };
+  try { Object.assign(S, JSON.parse(localStorage.getItem(K) || "{}")); } catch (e) {}
+  const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} };
+  const doneOf = n => (BQ[n] || []).filter(q => S.done[q.id]).length;
+  const total = () => Object.values(S.done).filter(Boolean).length;
+
+  // ---- 病患肖像（10 幅向量插圖） ----
+  const FR = '<rect x="2" y="2" width="60" height="60" rx="16" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="2"/>';
+  const ART = {
+    1: '<rect x="14" y="9" width="30" height="40" rx="3" fill="#fff" stroke="#334155" stroke-width="2"/><path d="M20 19h18M20 25h18M20 31h11" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round"/><g transform="translate(26 47)"><rect x="0" y="2" width="26" height="4" rx="2" fill="#334155"/><rect x="-3" y="-3" width="6" height="14" rx="2" fill="#2563EB"/><rect x="23" y="-3" width="6" height="14" rx="2" fill="#2563EB"/></g>',
+    2: '<circle cx="22" cy="36" r="11" fill="#DBEAFE" stroke="#334155" stroke-width="3"/><circle cx="42" cy="36" r="11" fill="#DBEAFE" stroke="#334155" stroke-width="3"/><path d="M33 34q1-3 2 0M11 34l-5-4M53 34l5-4" stroke="#334155" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M22 18v-6M32 15V8M42 18v-6" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>',
+    3: '<rect x="12" y="40" width="40" height="9" rx="2" fill="#2563EB"/><rect x="16" y="30" width="34" height="9" rx="2" fill="#F59E0B"/><rect x="11" y="20" width="36" height="9" rx="2" fill="#334155"/><path d="M18 24.5h14M22 34.5h14M18 44.5h16" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M48 8l4 6-4 6-4-6z" fill="#F59E0B"/>',
+    4: '<rect x="12" y="38" width="40" height="11" rx="3" fill="#60A5FA"/><rect x="14" y="27" width="36" height="11" rx="3" fill="#93C5FD"/><rect x="16" y="16" width="32" height="11" rx="3" fill="#BFDBFE" stroke="#60A5FA" stroke-width="1.5"/><path d="M20 22h24M18 33h28M16 44h32" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 3"/><path d="M52 10c3 4 4 6 0 8-4-2-3-4 0-8z" fill="#38BDF8"/>',
+    5: '<rect x="10" y="12" width="44" height="40" rx="3" fill="#fff" stroke="#334155" stroke-width="2.5"/><circle cx="42" cy="24" r="5" fill="#F59E0B"/><path d="M12 50l14-20 9 12 6-8 11 16z" fill="#2563EB"/><path d="M26 30l-4 6 6 0z" fill="#fff"/>',
+    6: '<path d="M16 22l-6 14 12-2zM48 22l6 14-12-2z" fill="#B45309"/><circle cx="32" cy="36" r="16" fill="#F59E0B"/><ellipse cx="32" cy="42" rx="8" ry="6" fill="#FEF3C7"/><circle cx="25" cy="33" r="2.5" fill="#334155"/><circle cx="39" cy="33" r="2.5" fill="#334155"/><ellipse cx="32" cy="39" rx="3" ry="2" fill="#334155"/><path d="M50 10c-3-4-9-1-6 4l6 6 6-6c3-5-3-8-6-4z" fill="#EF4444" transform="scale(.5) translate(46 -2)"/>',
+    7: '<rect x="12" y="24" width="40" height="28" rx="4" fill="#F59E0B"/><rect x="12" y="24" width="40" height="8" fill="#D97706"/><path d="M32 24v28" stroke="#FEF3C7" stroke-width="4"/><circle cx="32" cy="16" r="7" fill="#FDE68A" stroke="#F59E0B" stroke-width="2"/>',
+    8: '<path d="M8 50h48" stroke="#334155" stroke-width="3" stroke-linecap="round"/><path d="M32 14L12 50h40z" fill="#2563EB"/><path d="M32 30l-8 20h16z" fill="#1E3A8A"/><path d="M32 14v-6l8 3-8 3" fill="#EF4444"/><circle cx="52" cy="16" r="5" fill="#F59E0B"/>',
+    9: '<path d="M8 40q6-6 12 0t12 0 12 0 12 0v14H8z" fill="#60A5FA"/><rect x="14" y="22" width="9" height="16" rx="2" fill="#2563EB"/><rect x="27" y="14" width="9" height="24" rx="2" fill="#F59E0B"/><rect x="40" y="26" width="9" height="12" rx="2" fill="#334155"/>',
+    10: '<path d="M32 52C12 38 10 22 20 16c6-3 10 0 12 5 2-5 6-8 12-5 10 6 8 22-12 36z" fill="#EF4444"/><path d="M22 28h20M22 34h14" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>'
+  };
+  const art = (n, sz) => `<svg viewBox="0 0 64 64" width="${sz}" height="${sz}" role="img" aria-label="${esc((E.CASE_PATIENT && E.CASE_PATIENT[n]) || (n + "F 病患"))}">${FR}${ART[n] || ""}</svg>`;
+  const portrait = () => {
+    if (E.state.currentTab !== "floor") return;
+    const left = $(".monitor-card .monitor-left"); if (!left || left.querySelector(".v29-art")) return;
+    const w = document.createElement("div"); w.className = "v29-art"; w.innerHTML = art(E.state.activeFloor, 56); w.style.cssText = "float:left;margin:0 10px 4px 0;flex:none";
+    left.insertBefore(w, left.firstChild);
+  };
+
+  // ---- 樣式 ----
+  const st = document.createElement("style");
+  st.textContent = `
+  #v29Modal{position:fixed;inset:0;z-index:83;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(15,23,42,.6)}
+  #v29Modal .card{width:100%;max-width:480px;max-height:90vh;overflow:auto;background:#fff;border-radius:26px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+  #v29Modal h3{font-size:19px;font-weight:900;color:#0F172A}
+  #v29Modal .x{float:right;font-size:18px;color:#64748B;min-width:40px;min-height:40px}
+  #v29Modal .fl{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:8px;padding:8px 12px;border:2px solid #E2E8F0;border-radius:16px;font-weight:800;font-size:13px;color:#334155;min-height:56px}
+  #v29Modal .fl.ok{background:#D1FAE5;border-color:#6EE7B7}
+  #v29Modal .fl b{flex:1}
+  #v29Modal .q{margin-top:12px;font-size:15px;font-weight:800;color:#0F172A;line-height:1.6}
+  #v29Modal .o{display:block;width:100%;text-align:left;margin-top:8px;padding:12px;border:2px solid #E2E8F0;border-radius:16px;font-size:13px;font-weight:700;line-height:1.6;color:#334155;min-height:48px}
+  #v29Modal .o.bad{border-color:#F43F5E;background:#FFF1F2}
+  #v29Modal .o.good{border-color:#10B981;background:#ECFDF5}
+  #v29Modal .fb{margin-top:6px;font-size:12px;font-weight:800}
+  #v29Modal .ex{margin-top:10px;padding:10px 12px;border-radius:14px;background:#ECFDF5;border:1px solid #A7F3D0;font-size:13px;font-weight:700;color:#065F46;line-height:1.6}
+  #v29Modal .nx{margin-top:12px;width:100%;padding:12px;border-radius:16px;background:#2563EB;color:#fff;font-weight:900;min-height:48px}
+  #v29Modal .sub{font-size:12px;color:#64748B;margin-top:2px;line-height:1.5}
+  #v29Add{flex:none;padding:3px 10px;border-radius:999px;background:#FEF3C7;color:#92400E;border:1px solid #F59E0B;font-weight:900;font-size:11px;min-height:28px}
+  `;
+  document.head.appendChild(st);
+
+  // ---- 加診流程 ----
+  let sheet = null;
+  const open = (inner) => {
+    if (!sheet) {
+      sheet = document.createElement("div"); sheet.id = "v29Modal"; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true");
+      sheet.addEventListener("click", e => { if (e.target === sheet) close(); });
+      document.body.appendChild(sheet); document.addEventListener("keydown", onKey);
+    }
+    sheet.innerHTML = `<div class="card"><button class="x" aria-label="關閉">✕</button>${inner}</div>`;
+    sheet.querySelector(".x").onclick = close; return sheet;
+  };
+  const onKey = e => { if (e.key === "Escape") close(); };
+  const close = () => { if (sheet) { sheet.remove(); sheet = null; document.removeEventListener("keydown", onKey); } };
+  const list = () => {
+    const m = open(`<h3>🩺 加診題庫</h3><p class="sub">每層 3 題延伸練習，換新情境練同一種功夫。選修，不計入前後測、不影響樓層分數。已完成 ${total()} / ${B.length} 題。</p>` +
+      DB.floors.map(f => `<button class="fl ${doneOf(f.floor) === 3 ? "ok" : ""}" data-f="${f.floor}">${art(f.floor, 40)}<b>${f.code} ${esc(f.dept)}</b><span>${doneOf(f.floor)}/3 ${doneOf(f.floor) === 3 ? "✔" : ""}</span></button>`).join(""));
+    m.querySelectorAll(".fl").forEach(b => b.onclick = () => ask(+b.dataset.f));
+  };
+  const ask = (n, forceIdx) => {
+    const qs = BQ[n] || []; let idx = forceIdx != null ? forceIdx : qs.findIndex(q => !S.done[q.id]);
+    if (idx < 0) idx = 0;
+    const q = qs[idx], f = DB.floors.find(x => x.floor === n);
+    const order = q.opts.map((o, i) => i).sort((a, b) => ((a * 7 + q.id.length * 3 + idx) % 5) - ((b * 7 + q.id.length * 3 + idx) % 5) || a - b);
+    const seen = new Set();
+    const render = (msg) => {
+      const m = open(`<h3>${art(n, 28).replace("<svg", '<svg style="display:inline;vertical-align:middle;margin-right:6px"')}${f.code} 加診 ${idx + 1}/3</h3><div class="sub">${esc(q.tag)}</div><div class="q">${esc(q.q)}</div>` +
+        order.map((i, p) => `<button class="o ${seen.has(i) ? (q.opts[i].ok ? "good" : "bad") : ""}" data-i="${i}" ${S.done[q.id] ? "disabled" : ""}><span style="font-weight:900;margin-right:6px">${"ABCD"[p]}</span>${esc(q.opts[i].t)}${seen.has(i) ? `<div class="fb" style="color:${q.opts[i].ok ? "#047857" : "#BE123C"}">${q.opts[i].ok ? "✅ " : "🔬 "}${esc(q.opts[i].fb)}</div>` : ""}</button>`).join("") +
+        (S.done[q.id] ? `<div class="ex">💡 醫師解析：${esc(q.ex)}</div><button class="nx">${idx < 2 ? "下一題 ➜" : "回到題庫列表"}</button>` : ""));
+      m.querySelectorAll(".o").forEach(b => b.onclick = () => {
+        const i = +b.dataset.i; if (S.done[q.id]) return; seen.add(i);
+        S.tries[q.id] = (S.tries[q.id] || 0) + 1;
+        if (q.opts[i].ok) { S.done[q.id] = 1; E.sfx && E.sfx("win"); } else E.sfx && E.sfx("click");
+        save(); render();
+        if (S.done[q.id] && doneOf(n) === 3) { try { E.showToast(`🎉 ${f.code} 加診題全部完成！`, "success"); } catch (e) {} }
+      });
+      const nx = m.querySelector(".nx"); if (nx) nx.onclick = () => idx < 2 ? ask(n, idx + 1) : list();
+    };
+    render();
+  };
+  window.cuteBonusOpen = list;
+
+  // ---- 入口：左下工具列、本層標籤列 ----
+  const addFab = () => {
+    const menu = $("#v28Fab .menu"); if (!menu || $("#v29Btn")) return;
+    const b = document.createElement("button"); b.type = "button"; b.id = "v29Btn"; b.textContent = "🩺 加診題庫";
+    b.onclick = () => { menu.hidden = true; const mb = $("#v28Fab .main"); if (mb) mb.setAttribute("aria-expanded", "false"); list(); };
+    menu.insertBefore(b, menu.firstChild);
+  };
+  const addChip = () => {
+    const bar = $("#v28Tags"); if (!bar || $("#v29Add")) return;
+    const n = E.state.activeFloor, b = document.createElement("button"); b.type = "button"; b.id = "v29Add"; b.textContent = `➕ 加診題 ${doneOf(n)}/3`;
+    b.onclick = () => ask(n); bar.appendChild(b);
+  };
+  const orc = E.renderCurrentView;
+  E.renderCurrentView = function () {
+    const r = orc.apply(this, arguments);
+    try { portrait(); addChip(); addFab(); } catch (e) { console.warn("v29", e); }
+    return r;
+  };
+  addFab();
+})();
+
+</script>
 <a id="guide-link" href="guide/" target="_blank" rel="noopener" style="position:fixed;right:8px;bottom:8px;z-index:30;background:#2d4a6b;color:#fff;font:700 12px/1 sans-serif;padding:8px 10px;border-radius:999px;text-decoration:none;opacity:.9;box-shadow:0 2px 6px rgba(0,0,0,.25)">📖 說明</a>
 </body>
 </html>
