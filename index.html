@@ -11453,7 +11453,7 @@
         pre_score: s.exams && s.exams.pre ? s.exams.pre.correct : null,
         post_score: s.exams && s.exams.post ? s.exams.post.correct : null,
         floors_done: Array.isArray(s.completedFloors) ? s.completedFloors.length : 0,
-        state: s, updated_at: new Date().toISOString()
+        state: Object.assign({}, s, { bonus: (typeof window.cuteBonusData === "function" ? window.cuteBonusData() : undefined) }), updated_at: new Date().toISOString()
       };
       const r = await fetch(CFG.url + "/rest/v1/" + T + "?on_conflict=user_id", {
         method: "POST", headers: Object.assign(hdr(tok), { "Prefer": "resolution=merge-duplicates,return=minimal" }), body: JSON.stringify(row)
@@ -12302,7 +12302,7 @@ const B = [
         const i = +b.dataset.i; if (S.done[q.id]) return; seen.add(i);
         S.tries[q.id] = (S.tries[q.id] || 0) + 1;
         if (q.opts[i].ok) { S.done[q.id] = 1; E.sfx && E.sfx("win"); } else E.sfx && E.sfx("click");
-        save(); render();
+        save(); try { E.saveState(); } catch (er) {} render();
         if (S.done[q.id] && doneOf(n) === 3) { try { E.showToast(`🎉 ${f.code} 加診題全部完成！`, "success"); } catch (e) {} }
       });
       const nx = m.querySelector(".nx"); if (nx) nx.onclick = () => idx < 2 ? ask(n, idx + 1) : list();
@@ -12310,6 +12310,8 @@ const B = [
     render();
   };
   window.cuteBonusOpen = list;
+  // 雲端紀錄用：加診題作答與提示使用（只含題號與次數，不含姓名）
+  window.cuteBonusData = () => { let v = {}; try { v = JSON.parse(localStorage.getItem("cute_v28") || "{}"); } catch (e) {} return { done: S.done, tries: S.tries, hints: v.hints || {}, badges: Object.keys(v.badges || {}) }; };
 
   // ---- 入口：左下工具列、本層標籤列 ----
   const addFab = () => {

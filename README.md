@@ -33,3 +33,5 @@
 ## v29 加診題庫與病患肖像
 
 `<script id="v29-bonus">`：每層 3 題、共 30 題選修延伸題（不計入前後測與樓層分數，進度存 `cute_v29`），並為 10 位病患各畫一幅向量肖像。
+
+加診題作答、提示使用次數與徽章會隨雲端同步，放在 `student_progress.state.bonus`；老師可執行 `supabase/setup.sql` 第 5 段建立 `teacher_bonus` 檢視表查看（不執行也不影響遊戲）。

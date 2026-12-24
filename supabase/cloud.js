@@ -56,7 +56,7 @@
         pre_score: s.exams && s.exams.pre ? s.exams.pre.correct : null,
         post_score: s.exams && s.exams.post ? s.exams.post.correct : null,
         floors_done: Array.isArray(s.completedFloors) ? s.completedFloors.length : 0,
-        state: s, updated_at: new Date().toISOString()
+        state: Object.assign({}, s, { bonus: (typeof window.cuteBonusData === "function" ? window.cuteBonusData() : undefined) }), updated_at: new Date().toISOString()
       };
       const r = await fetch(CFG.url + "/rest/v1/" + T + "?on_conflict=user_id", {
         method: "POST", headers: Object.assign(hdr(tok), { "Prefer": "resolution=merge-duplicates,return=minimal" }), body: JSON.stringify(row)

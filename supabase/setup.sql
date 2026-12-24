@@ -45,3 +45,14 @@ create or replace function public.ping() returns timestamptz
 language sql security definer set search_path = '' as $$ select now(); $$;
 revoke all on function public.ping() from public;
 grant execute on function public.ping() to anon, authenticated;
+
+-- 5) （v29 新增）加診題與提示使用紀錄：老師在 Table Editor 看每位學生完成幾題、作答次數、提示次數
+create or replace view public.teacher_bonus with (security_invoker = true) as
+  select p.class_code, p.nickname,
+         (select count(*) from jsonb_each(coalesce(p.state->'bonus'->'done', '{}'::jsonb))) as bonus_done,
+         (select coalesce(sum(value::int), 0) from jsonb_each_text(coalesce(p.state->'bonus'->'tries', '{}'::jsonb))) as bonus_tries,
+         (select coalesce(sum(value::int), 0) from jsonb_each_text(coalesce(p.state->'bonus'->'hints', '{}'::jsonb))) as hints_used,
+         p.updated_at
+  from public.student_progress p
+  order by p.class_code, p.nickname;
+revoke all on public.teacher_bonus from anon, authenticated;
