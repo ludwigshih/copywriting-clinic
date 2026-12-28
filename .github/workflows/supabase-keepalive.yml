@@ -1,17 +1,26 @@
 name: Supabase keep-alive
-# 每 3 天對 Supabase 做一次很輕的請求，避免免費專案因 7 天沒活動被暫停。
+# 每天對 Supabase 做一次很輕的資料庫查詢（呼叫 ping()），避免免費專案因 7 天沒活動被暫停。
+# 網址與 key 直接寫在這裡：兩者本來就公開（遊戲網頁裡也有），不要再從 index.html 解析，
+# 否則網頁改版（例如換成 3D 版）寫法一變，這裡就會失敗。
 on:
   schedule:
-    - cron: "17 3 */3 * *"
+    - cron: "17 3 * * *"
   workflow_dispatch:
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - name: Call ping()
+        env:
+          SUPABASE_URL: https://zuhazupijaqueiqgjhij.supabase.co
+          SUPABASE_KEY: sb_publishable_IyqG2dx7D6yPRIqD21VOPw_IOhuCQTL
         run: |
-          URL=$(grep -o 'url: "https://[a-z0-9]*\.supabase\.co"' index.html | head -1 | sed 's/url: "\(.*\)"/\1/')
-          KEY=$(grep -o 'anonKey: "[^"]\+"' index.html | head -1 | sed 's/anonKey: "\(.*\)"/\1/')
-          test -n "$URL" && test -n "$KEY" || { echo "Supabase URL/anon key not found in index.html"; exit 1; }
-          curl -fsS -X POST "$URL/rest/v1/rpc/ping" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'
+          for i in 1 2 3; do
+            code=$(curl -sS -m 30 -o /tmp/out.txt -w '%{http_code}' -X POST "$SUPABASE_URL/rest/v1/rpc/ping" \
+              -H "apikey: $SUPABASE_KEY" -H "Content-Type: application/json" -d '{}') || code=000
+            echo "attempt $i: HTTP $code"; cat /tmp/out.txt; echo
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "::error::Supabase ping failed (HTTP $code). 若是 5xx/連不上，專案可能已被暫停，請到 Supabase 後台按 Restore project。"
+          exit 1
